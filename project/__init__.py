@@ -30,15 +30,17 @@ def create_app():
     
     # importing modules here to avoid circular references, register blueprints of routes
     from . import views
+    
     app.register_blueprint(views.bp)
+    
     @app.errorhandler(404)
     # inbuilt error handler for 404 errors, returns a custom 404 page
     def not_found(e):
-        return render_template("404.html")
+        return render_template("404.html"), 404
     
     @app.errorhandler(500)
-    def not_found(e):
-        return render_template("500.html")
+    def internal_error(e):
+        return render_template("500.html"), 500
      
     from . import session
     
