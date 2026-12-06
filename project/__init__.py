@@ -2,6 +2,8 @@
 from flask import Flask, render_template, session
 from flask_bootstrap import Bootstrap5
 from flask_mysqldb import MySQL
+import os
+from dotenv import load_dotenv
 
 database = MySQL()
 
@@ -10,11 +12,14 @@ database = MySQL()
 def create_app():
     app = Flask(__name__)
     app.debug = False
-    app.secret_key = "SecretKey1234"
+    app.secret_key = "SecretKey1234" # TBD need to confirm if session info is necessary
+    
     # MySQL configurations
+    load_dotenv()
+
     app.config['MYSQL_USER'] = 'root'
-    app.config['MYSQL_PASSWORD'] = '.!User1234'
-    app.config['MYSQL_DB'] = 'ifq582_assignment2'
+    app.config['MYSQL_DB'] = 'ifq582_assignment2' # TBD Need to confirm DB name
+    app.config['MYSQL_PASSWORD'] = os.environ["DB_PASSWORD"]
     app.config['MYSQL_HOST'] = 'localhost'
     app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
 
