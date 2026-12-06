@@ -4,10 +4,10 @@
         
             <div>
                 <form method="GET">
-                    <div class="d-flex flex-row">                
+                    <div class="d-flex flex-column flex-md-row">                
                         <div class="p-2"><h1>Collection Items:</h1></div>
-                        <div class="p-2 ms-auto d-flex gap-2">
-                            <input class="form-control mr-sm-2" type="search" placeholder="Search" aria-label="Search">
+                        <div class="p-2 ms-md-auto d-flex gap-2">
+                            <input class="form-control mr-sm-2" type="search" name="keyword" placeholder="Search" aria-label="Search" value="{{ request.args.get('keyword', '') }}">
                             <button class="btn btn-outline-dark my-2 my-sm-0" type="submit">Search</button>   
                         </div>
                     </div>
@@ -27,7 +27,7 @@
                         </select>
 
                     </div>
-                    
+
                 </form>
                 
                 <div class="scrollmenu">
