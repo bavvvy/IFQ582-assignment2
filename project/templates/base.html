@@ -12,24 +12,30 @@
 
     <body>
         <nav class="navbar navbar-expand-lg navbar-dark">
-            <div class="ms-5">
+            <div class="container-fluid px-4">
+
                 <a class="navbar-brand" href="{{ url_for('main.home') }}">Indigenous Collections Portal</a>
-            </div>
-            <div class="navbar-collapse">
-                <ul class="navbar-nav ms-auto mt-2 mt-lg-0">    
-                    <li class="nav-item active">
-                        <a class="nav-link" href="{{ url_for('main.home') }}">Home</a>
-                    </li>
-                    <li class="nav-item active">
-                        <a class="nav-link" href="#">Contact</a> <!-- Needs to be updated -->
-                    </li>
-                    <li class="nav-item active">
-                        <a class="nav-link" href="#">Services</a> <!-- Needs to be updated -->
-                    </li>
-                    <li class="nav-item active">
-                        <i class="bi bi-person-circle"></i>
-                    </li>
-                </ul>
+            
+
+                <div class="navbar-collapse justify-content-end">
+                    <ul class="navbar-nav flex-row flex-wrap ms-lg-auto mt-2 mt-lg-0 gap-3 align-items-center">    
+                        <li class="nav-item active">
+                            <a class="nav-link" href="{{ url_for('main.home') }}">Home</a>
+                        </li>
+                        <li class="nav-item active">
+                            <a class="nav-link" href="#">Contact</a> <!-- Needs to be updated -->
+                        </li>
+                        <li class="nav-item active">
+                            <a class="nav-link" href="#">Services</a> <!-- Needs to be updated -->
+                        </li>
+                        <li class="nav-item active">
+                            <a class="nav-link" href="#" aria-label="User-profile">
+                            <i class="bi bi-person-circle"></i>
+                            </a>                            
+                        </li>
+                    </ul>
+                </div>
+            
             </div>
         </nav>
         
@@ -38,8 +44,8 @@
             {% endblock %}
         </main>
 
-        <footer>
-            <p>Indigenous Collections Portal</p>
+        <footer class="px-4 py-3">
+            <p class="mb-0">Indigenous Collections Portal</p>
         </footer>
 
     </body>
