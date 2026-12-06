@@ -14,34 +14,228 @@
 
                     <div class="d-flex flex-wrap gap-2 mb-3">
 
-                        <select class="form-select w-auto" name="category" aria-label="Category">
+                        <select class="form-select w-auto" name="itemType" aria-label="Category">
                             <option value="">All categories</option>
                         </select>
 
-                        <select class="form-select w-auto" name="cultural_group" aria-label="Cultural group">
+                        <select class="form-select w-auto" name="culturalGroup" aria-label="Cultural group">
                             <option value="">All cultural groups</option>
                         </select>
 
                         <select class="form-select w-auto" name="access_level" aria-label="Access level">
                             <option value="">All access levels</option>
+                            <option value="Public">Public</option>
+                            <option value="Restricted">Restricted</option>
+                            <option value="Under Review">Under Review</option>
                         </select>
+                        <a href="{{ url_for('main.home') }}" class="btn btn-outline-secondary">
+                            Clear filters
+                        </a>
 
                     </div>
 
                 </form>
                 
                 <div class="scrollmenu">
-                    <a href="#"><img src="BlankBook.png" alt="Item not found" width="10%" height="10%"></img></a>
-                    <a href="#"><img src="BlankBook.png" alt="Item not found" width="10%" height="10%"></img></a>
-                    <a href="#"><img src="BlankBook.png" alt="Item not found" width="10%" height="10%"></img></a>
-                    <a href="#"><img src="BlankBook.png" alt="Item not found" width="10%" height="10%"></img></a>
-                    <a href="#"><img src="BlankBook.png" alt="Item not found" width="10%" height="10%"></img></a>
-                    <a href="#"><img src="BlankBook.png" alt="Item not found" width="10%" height="10%"></img></a>
-                    <a href="#"><img src="BlankBook.png" alt="Item not found" width="10%" height="10%"></img></a>
-                    <a href="#"><img src="BlankBook.png" alt="Item not found" width="10%" height="10%"></img></a>
-                    <a href="#"><img src="BlankBook.png" alt="Item not found" width="10%" height="10%"></img></a>
-                    <a href="#"><img src="BlankBook.png" alt="Item not found" width="10%" height="10%"></img></a>
-                    <a href="#"><img src="BlankBook.png" alt="Item not found" width="10%" height="10%"></img></a>
+
+                     <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
+
+                        <img class="card-img-top"
+                            src="BlankBook.png"
+                            alt="Collection item">
+
+                        <div class="card-body">
+                            <h3 class="card-title">Item title</h3>
+                            <p>Item description</p>
+                            <p>Access level</p>
+                        </div>
+
+                        <div class="card-footer">
+                            <a href="#" class="btn btn-secondary">Details</a>
+                        </div>
+
+                    </article>
+
+                    <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
+
+                        <img class="card-img-top"
+                            src="BlankBook.png"
+                            alt="Collection item">
+
+                        <div class="card-body">
+                            <h3 class="card-title">Item title</h3>
+                            <p>Item description</p>
+                            <p>Access level</p>
+                        </div>
+
+                        <div class="card-footer">
+                            <a href="#" class="btn btn-secondary">Details</a>
+                        </div>
+
+                    </article>
+
+                    <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
+
+                        <img class="card-img-top"
+                            src="BlankBook.png"
+                            alt="Collection item">
+
+                        <div class="card-body">
+                            <h3 class="card-title">Item title</h3>
+                            <p>Item description</p>
+                            <p>Access level</p>
+                        </div>
+
+                        <div class="card-footer">
+                            <a href="#" class="btn btn-secondary">Details</a>
+                        </div>
+
+                    </article>
+
+                    <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
+
+                        <img class="card-img-top"
+                            src="BlankBook.png"
+                            alt="Collection item">
+
+                        <div class="card-body">
+                            <h3 class="card-title">Item title</h3>
+                            <p>Item description</p>
+                            <p>Access level</p>
+                        </div>
+
+                        <div class="card-footer">
+                            <a href="#" class="btn btn-secondary">Details</a>
+                        </div>
+
+                    </article>
+
+                    <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
+
+                        <img class="card-img-top"
+                            src="BlankBook.png"
+                            alt="Collection item">
+
+                        <div class="card-body">
+                            <h3 class="card-title">Item title</h3>
+                            <p>Item description</p>
+                            <p>Access level</p>
+                        </div>
+
+                        <div class="card-footer">
+                            <a href="#" class="btn btn-secondary">Details</a>
+                        </div>
+
+                    </article>
+
+                    <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
+
+                        <img class="card-img-top"
+                            src="BlankBook.png"
+                            alt="Collection item">
+
+                        <div class="card-body">
+                            <h3 class="card-title">Item title</h3>
+                            <p>Item description</p>
+                            <p>Access level</p>
+                        </div>
+
+                        <div class="card-footer">
+                            <a href="#" class="btn btn-secondary">Details</a>
+                        </div>
+
+                    </article>
+
+                    <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
+
+                        <img class="card-img-top"
+                            src="BlankBook.png"
+                            alt="Collection item">
+
+                        <div class="card-body">
+                            <h3 class="card-title">Item title</h3>
+                            <p>Item description</p>
+                            <p>Access level</p>
+                        </div>
+
+                        <div class="card-footer">
+                            <a href="#" class="btn btn-secondary">Details</a>
+                        </div>
+
+                    </article>
+
+                    <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
+
+                        <img class="card-img-top"
+                            src="BlankBook.png"
+                            alt="Collection item">
+
+                        <div class="card-body">
+                            <h3 class="card-title">Item title</h3>
+                            <p>Item description</p>
+                            <p>Access level</p>
+                        </div>
+
+                        <div class="card-footer">
+                            <a href="#" class="btn btn-secondary">Details</a>
+                        </div>
+
+                    </article>
+
+                    <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
+
+                        <img class="card-img-top"
+                            src="BlankBook.png"
+                            alt="Collection item">
+
+                        <div class="card-body">
+                            <h3 class="card-title">Item title</h3>
+                            <p>Item description</p>
+                            <p>Access level</p>
+                        </div>
+
+                        <div class="card-footer">
+                            <a href="#" class="btn btn-secondary">Details</a>
+                        </div>
+
+                    </article>
+
+                    <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
+
+                        <img class="card-img-top"
+                            src="BlankBook.png"
+                            alt="Collection item">
+
+                        <div class="card-body">
+                            <h3 class="card-title">Item title</h3>
+                            <p>Item description</p>
+                            <p>Access level</p>
+                        </div>
+
+                        <div class="card-footer">
+                            <a href="#" class="btn btn-secondary">Details</a>
+                        </div>
+
+                    </article>
+
+                    <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
+
+                        <img class="card-img-top"
+                            src="BlankBook.png"
+                            alt="Collection item">
+
+                        <div class="card-body">
+                            <h3 class="card-title">Item title</h3>
+                            <p>Item description</p>
+                            <p>Access level</p>
+                        </div>
+
+                        <div class="card-footer">
+                            <a href="#" class="btn btn-secondary">Details</a>
+                        </div>
+
+                    </article>
+
                 </div>
                 
                 <hr>
