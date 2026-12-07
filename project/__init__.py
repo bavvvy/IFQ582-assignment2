@@ -4,6 +4,7 @@ from flask_bootstrap import Bootstrap5
 from flask_mysqldb import MySQL
 import os
 from dotenv import load_dotenv
+from .forms import LogoutForm
 
 database = MySQL()
 
@@ -18,7 +19,7 @@ def create_app():
     load_dotenv()
 
     app.config['MYSQL_USER'] = 'root'
-    app.config['MYSQL_DB'] = 'ifq582_assignment2' # TBD Need to confirm DB name
+    app.config['MYSQL_DB'] = 'ifq582_assignment2'
     app.config['MYSQL_PASSWORD'] = os.environ["DB_PASSWORD"]
     app.config['MYSQL_HOST'] = 'localhost'
     app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
@@ -43,5 +44,9 @@ def create_app():
         return render_template("500.html"), 500
      
     from . import session
+
+    @app.context_processor
+    def inject_logout_form():
+        return dict(logout_form=LogoutForm())
     
     return app
