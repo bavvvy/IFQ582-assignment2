@@ -1,4 +1,7 @@
--- Indigenous Knowledge and Collections Portal: schema and sample data (MySQL 8).
+-- Purpose: Database creation and initialisation.
+-- Defines the database structure, relationships, constraints and sample data
+-- for the Indigenous Collections Portal using MySQL 8.
+--
 -- Based on the Assignment 1 V4 design (Kanij Sarker), refined for Assignment 2.
 -- All people, items and dates are made up.
 -- Run with:  mysql -u root -p < project/database.sql

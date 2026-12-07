@@ -1,4 +1,6 @@
-# import flask - from package import class
+# Purpose: Application initialisation and configuration
+# Configures Flask, database connectivity, Blueprints and shared application functionality
+
 from flask import Flask, render_template, session
 from flask_bootstrap import Bootstrap5
 from flask_mysqldb import MySQL

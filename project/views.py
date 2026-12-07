@@ -1,3 +1,6 @@
+# Purpose: Application routing and request handling
+# Connects user requests, database operations, forms and HTML templates
+
 from flask import Blueprint, render_template, request, session, abort, redirect, url_for
 from werkzeug.security import check_password_hash
 from .models import get_items, get_item, get_item_labels, get_user_by_email

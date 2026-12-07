@@ -1,3 +1,6 @@
+/* Purpose: Shared application styling.
+   Defines custom styles that supplement Bootstrap across application pages. */
+
 body {
     min-height: 100vh;
     display: flex;
