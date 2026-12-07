@@ -1,3 +1,6 @@
+# Purpose: Entry point for the Indigenous Collections Portal
+# Creates and starts the Flask application for local use
+
 from project import create_app
 
 if __name__ == "__main__":

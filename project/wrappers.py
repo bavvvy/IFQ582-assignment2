@@ -1,3 +1,6 @@
+# Purpose: Reusable application access controls
+# Provides decorators for checking user authentication before executing protected routes
+
 from functools import wraps
 from flask import session, redirect, url_for
 

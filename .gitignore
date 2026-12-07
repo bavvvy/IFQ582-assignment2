@@ -1,3 +1,6 @@
+# Purpose: Git version control exclusions.
+# Prevents local configuration, virtual environments and temporary files from being committed.
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

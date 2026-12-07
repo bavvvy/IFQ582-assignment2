@@ -1,3 +1,6 @@
+# Purpose: Database interaction and data retrieval
+# Provides functions for accessing and managing application data stored in MySQL
+
 from . import database
 
 def get_items():
