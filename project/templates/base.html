@@ -25,14 +25,34 @@
                         <li class="nav-item active">
                             <a class="nav-link" href="#">Contact</a> <!-- Needs to be updated -->
                         </li>
+                        
                         <li class="nav-item active">
                             <a class="nav-link" href="#">Services</a> <!-- Needs to be updated -->
                         </li>
-                        <li class="nav-item active">
-                            <a class="nav-link" href="#" aria-label="User-profile">
-                            <i class="bi bi-person-circle"></i>
-                            </a>                            
-                        </li>
+                        
+                        {% if session.get('userId') %}
+
+                            <li class="nav-item">
+                                <span class="navbar-text">
+                                    <i class="bi bi-person-circle"></i>
+                                    {{ session.get('fullName') }}
+                                </span>
+                            </li>
+
+                            <li class="nav-item">
+                                <form method="POST" action="{{ url_for('main.logout') }}">
+                                {{ logout_form.hidden_tag() }}
+                                {{ logout_form.submit(class="btn btn-outline-light btn-sm") }}
+                                </form>
+                            </li>
+
+                        {% else %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{url_for('main.login')}}">Login</a>   
+                            </li>
+                        
+                        {% endif %}
+
                     </ul>
                 </div>
             
