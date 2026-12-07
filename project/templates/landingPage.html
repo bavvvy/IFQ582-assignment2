@@ -40,183 +40,26 @@
     </form>
 
     <div class="scrollmenu">
-
+    
+        {% for item in items %}
+    
         <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
-
-            <img class="card-img-top" src="BlankBook.png" alt="Collection item">
-
+            <img class="card-img-top"
+                src="{{ url_for('static', filename='img/' ~ item.imageFile) }}"
+                alt="{{ item.title }}">
+                
             <div class="card-body">
-                <h3 class="card-title">Item title</h3>
-                <p>Item description</p>
-                <p>Access level</p>
+                <h3 class="card-title">{{ item.title}}</h3>
+                <p>{{ item.description }}</p>
+                <p>{{ item.accessLevel }}</p>
             </div>
 
             <div class="card-footer">
-                <a href="#" class="btn btn-secondary">Details</a>
+                <a href="{{ url_for('main.item_details', item_id=item.itemId) }}" class="btn btn-secondary">Details</a>
             </div>
 
         </article>
-
-        <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
-
-            <img class="card-img-top" src="BlankBook.png" alt="Collection item">
-
-            <div class="card-body">
-                <h3 class="card-title">Item title</h3>
-                <p>Item description</p>
-                <p>Access level</p>
-            </div>
-
-            <div class="card-footer">
-                <a href="#" class="btn btn-secondary">Details</a>
-            </div>
-
-        </article>
-
-        <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
-
-            <img class="card-img-top" src="BlankBook.png" alt="Collection item">
-
-            <div class="card-body">
-                <h3 class="card-title">Item title</h3>
-                <p>Item description</p>
-                <p>Access level</p>
-            </div>
-
-            <div class="card-footer">
-                <a href="#" class="btn btn-secondary">Details</a>
-            </div>
-
-        </article>
-
-        <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
-
-            <img class="card-img-top" src="BlankBook.png" alt="Collection item">
-
-            <div class="card-body">
-                <h3 class="card-title">Item title</h3>
-                <p>Item description</p>
-                <p>Access level</p>
-            </div>
-
-            <div class="card-footer">
-                <a href="#" class="btn btn-secondary">Details</a>
-            </div>
-
-        </article>
-
-        <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
-
-            <img class="card-img-top" src="BlankBook.png" alt="Collection item">
-
-            <div class="card-body">
-                <h3 class="card-title">Item title</h3>
-                <p>Item description</p>
-                <p>Access level</p>
-            </div>
-
-            <div class="card-footer">
-                <a href="#" class="btn btn-secondary">Details</a>
-            </div>
-
-        </article>
-
-        <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
-
-            <img class="card-img-top" src="BlankBook.png" alt="Collection item">
-
-            <div class="card-body">
-                <h3 class="card-title">Item title</h3>
-                <p>Item description</p>
-                <p>Access level</p>
-            </div>
-
-            <div class="card-footer">
-                <a href="#" class="btn btn-secondary">Details</a>
-            </div>
-
-        </article>
-
-        <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
-
-            <img class="card-img-top" src="BlankBook.png" alt="Collection item">
-
-            <div class="card-body">
-                <h3 class="card-title">Item title</h3>
-                <p>Item description</p>
-                <p>Access level</p>
-            </div>
-
-            <div class="card-footer">
-                <a href="#" class="btn btn-secondary">Details</a>
-            </div>
-
-        </article>
-
-        <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
-
-            <img class="card-img-top" src="BlankBook.png" alt="Collection item">
-
-            <div class="card-body">
-                <h3 class="card-title">Item title</h3>
-                <p>Item description</p>
-                <p>Access level</p>
-            </div>
-
-            <div class="card-footer">
-                <a href="#" class="btn btn-secondary">Details</a>
-            </div>
-
-        </article>
-
-        <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
-
-            <img class="card-img-top" src="BlankBook.png" alt="Collection item">
-
-            <div class="card-body">
-                <h3 class="card-title">Item title</h3>
-                <p>Item description</p>
-                <p>Access level</p>
-            </div>
-
-            <div class="card-footer">
-                <a href="#" class="btn btn-secondary">Details</a>
-            </div>
-
-        </article>
-
-        <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
-
-            <img class="card-img-top" src="BlankBook.png" alt="Collection item">
-
-            <div class="card-body">
-                <h3 class="card-title">Item title</h3>
-                <p>Item description</p>
-                <p>Access level</p>
-            </div>
-
-            <div class="card-footer">
-                <a href="#" class="btn btn-secondary">Details</a>
-            </div>
-
-        </article>
-
-        <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
-
-            <img class="card-img-top" src="BlankBook.png" alt="Collection item">
-
-            <div class="card-body">
-                <h3 class="card-title">Item title</h3>
-                <p>Item description</p>
-                <p>Access level</p>
-            </div>
-
-            <div class="card-footer">
-                <a href="#" class="btn btn-secondary">Details</a>
-            </div>
-
-        </article>
-
+        {% endfor %}
     </div>
 
     <hr>

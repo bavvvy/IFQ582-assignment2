@@ -7,7 +7,7 @@
     <div class="justify-content-start">
         <a href="#">Home</a> <span>/</span>
         <a href="#">Browse the Collection</a> <span>/</span>
-        <span>CurrentBook</span>
+        <span>{{ item.title }}</span>
     </div>
     <div class="ms-auto">
         <a href="#" class="p-2">Browse</a>
@@ -16,47 +16,58 @@
     </div>
 </div>
 
-<h1>Item Details</h1>
+<h1>{{ item.title }}</h1>
 
 <hr>
 <div class="row">
     <div class="col-md-6">
-        <img src="BlankBook.png" class="img-fluid" alt="The Current viewed item." width="40%" height="40%">
+        <img src="{{ url_for('static', filename='img/' ~ item.imageFile) }}"
+        class="mg-fluid" alt="{{ item.title }}"
+        width="40%" height="40%">
     </div>
     <div class="col-md-6">
         <dl>
-            <dt>
-                <b>Cultural notes:</b>
-            </dt>
-            <dd>
-                XXXXXX
-            </dd>
-            <dt>
-                <b>Publication details:</b>
-            </dt>
-            <dd>
-                XXXXXX
-            </dd>
-            <dt>
-                <b>Description:</b>
-            </dt>
-            <dd>
-                XXXXXX
-            </dd>
-            <dt>
-                <b>Collection:</b>
-            </dt>
-            <dd>
-                XXXXXX
-            </dd>
-            <dt>
-                <b>Record Status:</b>
-            </dt>
-            <dd>
-                XXXXXX
-            </dd>
+            <dt>Item type:</dt>
+            <dd>{{ item.itemType }}</dd>
+
+            <dt>Creator:</dt>
+            <dd>{{ item.creator or 'Unknown' }}</dd>
+
+            <dt>Creation date:</dt>
+            <dd>{{ item.creationDate }}</dd>
+
+            <dt>Description:</dt>
+            <dd>{{ item.description }}</dd>
+
+            <dt>Provenance:</dt>
+            <dd>{{ item.provenance }}</dd>
+
+            <dt>Cultural group:</dt>
+            <dd>{{ item.culturalGroup }}</dd>
+
+            <dt>Cultural notes:</dt>
+            <dd>{{ item.culturalNotes }}</dd>
+
+            <dt>Access conditions:</dt>
+            <dd>{{ item.accessConditions }}</dd>
+
+            <dt>Access level:</dt>
+            <dd>{{ item.accessLevel }}</dd>
+
         </dl>
         <p><b>Traditional Knowledge labels:</b></p>
+
+        <ul>
+            {% for label in labels %}
+                <li>
+                    <strong>{{ label.labelName }}</strong>
+                    - {{ label.labelDescription }}
+                </li>
+                {% else %}
+                    <li>No cultural labels assigned.</li>
+            {% endfor %}
+        </ul>
+
     </div>
 </div>
 <hr>
