@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Item Details{% endblock %}
+{% block content %}
+
+
+<div class="d-flex">
+    <div class="justify-content-start">
+        <a href="#">Home</a> <span>/</span>
+        <a href="#">Browse the Collection</a> <span>/</span>
+        <span>CurrentBook</span>
+    </div>
+    <div class="ms-auto">
+        <a href="#" class="p-2">Browse</a>
+        <a href="#" class="p-2">Requests</a>
+        <a href="#" class="p-2">Authorization</a>
+    </div>
+</div>
+
+<h1>Item Details</h1>
+
+<hr>
+<div class="row">
+    <div class="col-md-6">
+        <img src="BlankBook.png" class="img-fluid" alt="The Current viewed item." width="40%" height="40%">
+    </div>
+    <div class="col-md-6">
+        <dl>
+            <dt>
+                <b>Cultural notes:</b>
+            </dt>
+            <dd>
+                XXXXXX
+            </dd>
+            <dt>
+                <b>Publication details:</b>
+            </dt>
+            <dd>
+                XXXXXX
+            </dd>
+            <dt>
+                <b>Description:</b>
+            </dt>
+            <dd>
+                XXXXXX
+            </dd>
+            <dt>
+                <b>Collection:</b>
+            </dt>
+            <dd>
+                XXXXXX
+            </dd>
+            <dt>
+                <b>Record Status:</b>
+            </dt>
+            <dd>
+                XXXXXX
+            </dd>
+        </dl>
+        <p><b>Traditional Knowledge labels:</b></p>
+    </div>
+</div>
+<hr>
+<div>
+    <h3>Request to View:</h3>
+    <form action="#" method="post">
+        <div class="row">
+            <div class="mb-3 col-md-6">
+                <input type="text" class="form-control" id="researcherName" placeholder="Name">
+            </div>
+            <div class="mb-3 col-md-6">
+                <input type="email" class="form-control" id="researcherEmail" placeholder="Email Address">
+            </div>
+        </div>
+        <div class="mb-3">
+            <input type="text" class="form-control" id="itemRequested" placeholder="Item Name">
+        </div>
+        <div class="mb-3">
+            <label for="preferredDate">Viewing Date</label>
+            <input type="date" class="form-control" id="preferredDate" name="preferredDate">
+
+        </div>
+        <div class="mb-3">
+            <textarea class="form-control" id="purpose" name="purpose" rows="3"
+                placeholder="Additional Messages"></textarea>
+        </div>
+        <button type="submit" class="btn btn-outline-dark">Submit</button>
+    </form>
+</div>
+
+{% endblock %}

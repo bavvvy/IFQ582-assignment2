@@ -6,10 +6,9 @@ bp = Blueprint('main', __name__)
 def home():
     return render_template('landingPage.html')
 
-# Remove # once template is ready to be used
-#@bp.route('/item-details/')
-#def item_details():
-#    return render_template('itemDetailsPage.html')
+@bp.route('/item-details/')
+def item_details():
+    return render_template('itemDetailsPage.html')
 
 @bp.route('/item-assessment/')
 def item_assessment():
