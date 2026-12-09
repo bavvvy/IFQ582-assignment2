@@ -39,3 +39,493 @@ def get_user_by_email(email):
     user = cursor.fetchone()
     cursor.close()
     return user
+
+
+# =====================================================================
+# Database functions for the rest of the portal (task 8A.2 / D4)
+# Written in the same style as the functions above: open a cursor,
+# run the SQL, close the cursor. Functions that change more than one
+# table save everything together or nothing (commit / rollback), so the
+# database is never left half-updated.
+# =====================================================================
+
+# The four roles allowed by AppUser.role in database.sql
+ROLES = ['Admin', 'Community Reviewer', 'Library Staff', 'Public User']
+
+# What each decision does (agreed decision outcomes, task D3):
+# decision type -> (new Item.accessLevel, new AccessRequest.status)
+DECISION_OUTCOMES = {
+    'Approved': ('Public', 'Approved'),
+    'Restricted': ('Restricted', 'Approved'),   # approved to view at the library only
+    'Rejected': ('Restricted', 'Declined'),
+}
+
+# Conditions saved on the item when the decision maker leaves them blank
+DEFAULT_CONDITIONS = {
+    'Approved': None,  # keep the item's existing conditions
+    'Restricted': 'View at the library by approved request',
+    'Rejected': 'Not for public display',
+}
+
+
+# ------------------------------------------------------------- users
+
+# Used after login to look up the signed-in user again
+def get_user_by_id(user_id):
+    cursor = database.connection.cursor()
+    cursor.execute("""
+    SELECT userId, fullName, email, role, community
+    FROM AppUser
+    WHERE userId = %s
+    """, (user_id,))
+    user = cursor.fetchone()
+    cursor.close()
+    return user
+
+
+# Registration: every new account starts as a Public User.
+# password_hash must already be hashed with generate_password_hash().
+# Returns the new userId.
+def create_user(full_name, email, password_hash):
+    cursor = database.connection.cursor()
+    cursor.execute("""
+    INSERT INTO AppUser (fullName, email, passwordHash, role)
+    VALUES (%s, %s, %s, 'Public User')
+    """, (full_name.strip(), email.strip().lower(), password_hash))
+    database.connection.commit()
+    user_id = cursor.lastrowid
+    cursor.close()
+    return user_id
+
+
+# Admin page: list of all users
+def get_users():
+    cursor = database.connection.cursor()
+    cursor.execute("""
+    SELECT userId, fullName, email, role, community
+    FROM AppUser
+    ORDER BY fullName
+    """)
+    users = cursor.fetchall()
+    cursor.close()
+    return users
+
+
+# Admin page: change a user's role (must be one of ROLES)
+def update_user_role(user_id, role):
+    if role not in ROLES:
+        raise ValueError('Unknown role: ' + str(role))
+    cursor = database.connection.cursor()
+    cursor.execute("UPDATE AppUser SET role = %s WHERE userId = %s", (role, user_id))
+    database.connection.commit()
+    cursor.close()
+
+
+# Used to stop the last Admin removing their own Admin role
+def count_admins():
+    cursor = database.connection.cursor()
+    cursor.execute("SELECT COUNT(*) AS total FROM AppUser WHERE role = 'Admin'")
+    total = cursor.fetchone()['total']
+    cursor.close()
+    return total
+
+
+# ------------------------------------------------------------- items: search and filter
+
+# Search and filter the collection. Every argument is optional; leave it
+# as None or '' to skip that filter. The keyword is matched against the
+# title, description, creator and cultural group.
+def search_items(keyword=None, item_type=None, cultural_group=None, access_level=None):
+    sql = "SELECT * FROM Item WHERE 1 = 1"
+    values = []
+
+    if keyword:
+        like = '%' + keyword.strip() + '%'
+        sql += " AND (title LIKE %s OR description LIKE %s OR creator LIKE %s OR culturalGroup LIKE %s)"
+        values += [like, like, like, like]
+    if item_type:
+        sql += " AND itemType = %s"
+        values.append(item_type)
+    if cultural_group:
+        sql += " AND culturalGroup = %s"
+        values.append(cultural_group)
+    if access_level:
+        sql += " AND accessLevel = %s"
+        values.append(access_level)
+
+    sql += " ORDER BY title"
+
+    cursor = database.connection.cursor()
+    cursor.execute(sql, values)
+    items = cursor.fetchall()
+    cursor.close()
+    return items
+
+
+# Options for the item type drop-down on the search page
+def get_item_types():
+    cursor = database.connection.cursor()
+    cursor.execute("SELECT DISTINCT itemType FROM Item ORDER BY itemType")
+    rows = cursor.fetchall()
+    cursor.close()
+    return [row['itemType'] for row in rows]
+
+
+# Options for the cultural group drop-down on the search page
+def get_cultural_groups():
+    cursor = database.connection.cursor()
+    cursor.execute("SELECT DISTINCT culturalGroup FROM Item ORDER BY culturalGroup")
+    rows = cursor.fetchall()
+    cursor.close()
+    return [row['culturalGroup'] for row in rows]
+
+
+# All cultural labels (for the tick boxes on the item form)
+def get_labels():
+    cursor = database.connection.cursor()
+    cursor.execute("SELECT labelId, labelName, labelDescription FROM CulturalLabel ORDER BY labelName")
+    labels = cursor.fetchall()
+    cursor.close()
+    return labels
+
+
+# ------------------------------------------------------------- items: create, edit, delete (staff)
+
+# Replaces the labels on an item. Called inside create_item / update_item
+# with their cursor, so it is saved in the same transaction.
+def set_item_labels(cursor, item_id, label_ids):
+    cursor.execute("DELETE FROM ItemLabel WHERE itemId = %s", (item_id,))
+    for label_id in set(label_ids or []):
+        cursor.execute("INSERT INTO ItemLabel (itemId, labelId) VALUES (%s, %s)", (item_id, label_id))
+
+
+# Adds a new item. item is a dictionary with the Item columns
+# (title, description, itemType, creator, creationDate, provenance,
+# culturalGroup, culturalNotes, accessConditions, imageFile).
+# New items start as Restricted until a decision is made.
+# Returns the new itemId.
+def create_item(item, label_ids=None):
+    cursor = database.connection.cursor()
+    try:
+        cursor.execute("""
+        INSERT INTO Item (title, description, itemType, creator, creationDate, provenance,
+                          culturalGroup, culturalNotes, accessConditions, accessLevel, imageFile)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'Restricted', %s)
+        """, (item['title'], item['description'], item['itemType'], item.get('creator'),
+              item.get('creationDate'), item.get('provenance'), item['culturalGroup'],
+              item.get('culturalNotes'), item.get('accessConditions') or 'Not yet decided',
+              item.get('imageFile')))
+        item_id = cursor.lastrowid
+        set_item_labels(cursor, item_id, label_ids)
+        database.connection.commit()
+        return item_id
+    except Exception:
+        database.connection.rollback()
+        raise
+    finally:
+        cursor.close()
+
+
+# Edits the descriptive fields of an item and its labels.
+# The access level is NOT changed here: only a decision changes it.
+def update_item(item_id, item, label_ids=None):
+    cursor = database.connection.cursor()
+    try:
+        cursor.execute("""
+        UPDATE Item
+        SET title = %s, description = %s, itemType = %s, creator = %s, creationDate = %s,
+            provenance = %s, culturalGroup = %s, culturalNotes = %s, accessConditions = %s
+        WHERE itemId = %s
+        """, (item['title'], item['description'], item['itemType'], item.get('creator'),
+              item.get('creationDate'), item.get('provenance'), item['culturalGroup'],
+              item.get('culturalNotes'), item.get('accessConditions') or 'Not yet decided',
+              item_id))
+        if item.get('imageFile'):
+            cursor.execute("UPDATE Item SET imageFile = %s WHERE itemId = %s", (item['imageFile'], item_id))
+        set_item_labels(cursor, item_id, label_ids)
+        database.connection.commit()
+    except Exception:
+        database.connection.rollback()
+        raise
+    finally:
+        cursor.close()
+
+
+# Deletes an item. Its labels, assessments, comments, decisions and
+# requests are removed too (ON DELETE CASCADE in database.sql).
+def delete_item(item_id):
+    cursor = database.connection.cursor()
+    cursor.execute("DELETE FROM Item WHERE itemId = %s", (item_id,))
+    database.connection.commit()
+    cursor.close()
+
+
+# ------------------------------------------------------------- access requests
+
+# True if the user already has a waiting request for this item
+def has_open_request(user_id, item_id):
+    cursor = database.connection.cursor()
+    cursor.execute("""
+    SELECT requestId FROM AccessRequest
+    WHERE userId = %s AND itemId = %s AND status = 'Submitted'
+    """, (user_id, item_id))
+    row = cursor.fetchone()
+    cursor.close()
+    return row is not None
+
+
+# Opens an assessment for the item if none is open, and returns the id
+# of the item's open assessment. Uses the caller's cursor so it can be
+# part of a bigger transaction.
+def open_assessment_with_cursor(cursor, item_id, reviewer_id=None):
+    cursor.execute("""
+    SELECT assessmentId FROM Assessment
+    WHERE itemId = %s AND status = 'In review'
+    ORDER BY assessmentId DESC LIMIT 1
+    """, (item_id,))
+    row = cursor.fetchone()
+    if row is not None:
+        return row['assessmentId']
+
+    cursor.execute("""
+    INSERT INTO Assessment (itemId, reviewerId, openedDate, status)
+    VALUES (%s, %s, NOW(), 'In review')
+    """, (item_id, reviewer_id))
+    assessment_id = cursor.lastrowid
+    cursor.execute("UPDATE Item SET accessLevel = 'Under Review' WHERE itemId = %s", (item_id,))
+    return assessment_id
+
+
+# A user asks to view an item. If nobody is reviewing the item yet, a
+# review (Assessment) is opened and the item becomes Under Review.
+# DM-01: the request is linked to that review (AccessRequest.assessmentId),
+# so every request can be traced to the decision that answers it.
+# Returns the new requestId.
+def create_access_request(item_id, user_id, purpose, contact_phone=None):
+    cursor = database.connection.cursor()
+    try:
+        assessment_id = open_assessment_with_cursor(cursor, item_id)
+        cursor.execute("""
+        INSERT INTO AccessRequest (itemId, userId, assessmentId, contactPhone, purpose, submittedDate, status)
+        VALUES (%s, %s, %s, %s, %s, NOW(), 'Submitted')
+        """, (item_id, user_id, assessment_id, contact_phone or None, purpose.strip()))
+        request_id = cursor.lastrowid
+        database.connection.commit()
+        return request_id
+    except Exception:
+        database.connection.rollback()
+        raise
+    finally:
+        cursor.close()
+
+
+# "My requests" page: a user's requests with the decision that answered
+# each one (decision columns are empty while the request is waiting)
+def get_requests_by_user(user_id):
+    cursor = database.connection.cursor()
+    cursor.execute("""
+    SELECT AccessRequest.*, Item.title, AccessDecision.decisionType, AccessDecision.decisionDate
+    FROM AccessRequest
+    JOIN Item ON Item.itemId = AccessRequest.itemId
+    LEFT JOIN AccessDecision ON AccessDecision.assessmentId = AccessRequest.assessmentId
+    WHERE AccessRequest.userId = %s
+    ORDER BY AccessRequest.submittedDate DESC
+    """, (user_id,))
+    requests = cursor.fetchall()
+    cursor.close()
+    return requests
+
+
+# Staff page: every request with the item, the requester and the decision
+def get_all_requests():
+    cursor = database.connection.cursor()
+    cursor.execute("""
+    SELECT AccessRequest.*, Item.title, AppUser.fullName, AppUser.email,
+           AccessDecision.decisionType, AccessDecision.decisionDate
+    FROM AccessRequest
+    JOIN Item ON Item.itemId = AccessRequest.itemId
+    JOIN AppUser ON AppUser.userId = AccessRequest.userId
+    LEFT JOIN AccessDecision ON AccessDecision.assessmentId = AccessRequest.assessmentId
+    ORDER BY AccessRequest.submittedDate DESC
+    """)
+    requests = cursor.fetchall()
+    cursor.close()
+    return requests
+
+
+# A user withdraws one of their own requests while it is still waiting.
+# Returns True if a request was removed.
+def delete_access_request(request_id, user_id):
+    cursor = database.connection.cursor()
+    cursor.execute("""
+    DELETE FROM AccessRequest
+    WHERE requestId = %s AND userId = %s AND status = 'Submitted'
+    """, (request_id, user_id))
+    removed = cursor.rowcount == 1
+    database.connection.commit()
+    cursor.close()
+    return removed
+
+
+# ------------------------------------------------------------- assessments and decisions
+
+# Review queue: items with an open assessment, oldest first
+def get_open_assessments():
+    cursor = database.connection.cursor()
+    cursor.execute("""
+    SELECT Assessment.assessmentId, Assessment.openedDate, Assessment.reviewerId,
+           Item.itemId, Item.title, Item.culturalGroup, Item.accessLevel,
+           AppUser.fullName AS reviewerName,
+           (SELECT COUNT(*) FROM AccessRequest
+            WHERE AccessRequest.assessmentId = Assessment.assessmentId
+              AND AccessRequest.status = 'Submitted') AS waitingRequests
+    FROM Assessment
+    JOIN Item ON Item.itemId = Assessment.itemId
+    LEFT JOIN AppUser ON AppUser.userId = Assessment.reviewerId
+    WHERE Assessment.status = 'In review'
+    ORDER BY Assessment.openedDate
+    """)
+    assessments = cursor.fetchall()
+    cursor.close()
+    return assessments
+
+
+# The open assessment for one item (None if the item is not being reviewed)
+def get_open_assessment(item_id):
+    cursor = database.connection.cursor()
+    cursor.execute("""
+    SELECT Assessment.*, AppUser.fullName AS reviewerName
+    FROM Assessment
+    LEFT JOIN AppUser ON AppUser.userId = Assessment.reviewerId
+    WHERE Assessment.itemId = %s AND Assessment.status = 'In review'
+    ORDER BY Assessment.assessmentId DESC LIMIT 1
+    """, (item_id,))
+    assessment = cursor.fetchone()
+    cursor.close()
+    return assessment
+
+
+# Staff start a review of an item without a request.
+# Returns the assessmentId (the existing one if a review is already open).
+def open_assessment(item_id, reviewer_id=None):
+    cursor = database.connection.cursor()
+    try:
+        assessment_id = open_assessment_with_cursor(cursor, item_id, reviewer_id)
+        database.connection.commit()
+        return assessment_id
+    except Exception:
+        database.connection.rollback()
+        raise
+    finally:
+        cursor.close()
+
+
+# Discussion for one assessment, oldest first, with the author's name and role
+def get_assessment_comments(assessment_id):
+    cursor = database.connection.cursor()
+    cursor.execute("""
+    SELECT AssessmentComment.*, AppUser.fullName, AppUser.role
+    FROM AssessmentComment
+    JOIN AppUser ON AppUser.userId = AssessmentComment.authorId
+    WHERE AssessmentComment.assessmentId = %s
+    ORDER BY AssessmentComment.createdDate, AssessmentComment.commentId
+    """, (assessment_id,))
+    comments = cursor.fetchall()
+    cursor.close()
+    return comments
+
+
+# Adds a comment to an assessment. proposed_change and recommendation
+# ('Approved', 'Restricted' or 'Rejected') are optional.
+# A Community Reviewer who comments on an unassigned review becomes its reviewer.
+# Returns the new commentId.
+def add_assessment_comment(assessment_id, author_id, author_role, comment_text,
+                           proposed_change=None, recommendation=None):
+    cursor = database.connection.cursor()
+    try:
+        cursor.execute("""
+        INSERT INTO AssessmentComment (assessmentId, authorId, commentText, proposedChange,
+                                       changeStatus, recommendation, createdDate)
+        VALUES (%s, %s, %s, %s, %s, %s, NOW())
+        """, (assessment_id, author_id, comment_text.strip(), proposed_change or None,
+              'Proposed' if proposed_change else 'None', recommendation or None))
+        comment_id = cursor.lastrowid
+        if author_role == 'Community Reviewer':
+            cursor.execute("""
+            UPDATE Assessment SET reviewerId = %s
+            WHERE assessmentId = %s AND reviewerId IS NULL
+            """, (author_id, assessment_id))
+        database.connection.commit()
+        return comment_id
+    except Exception:
+        database.connection.rollback()
+        raise
+    finally:
+        cursor.close()
+
+
+# Past decisions for one item, newest first
+def get_decision_history(item_id):
+    cursor = database.connection.cursor()
+    cursor.execute("""
+    SELECT AccessDecision.*, AppUser.fullName AS decidedByName, Assessment.openedDate
+    FROM AccessDecision
+    JOIN Assessment ON Assessment.assessmentId = AccessDecision.assessmentId
+    JOIN AppUser ON AppUser.userId = AccessDecision.decidedBy
+    WHERE Assessment.itemId = %s
+    ORDER BY AccessDecision.decisionDate DESC
+    """, (item_id,))
+    history = cursor.fetchall()
+    cursor.close()
+    return history
+
+
+# Records a decision and applies it, all in one transaction:
+#   1. closes the assessment (status 'Decided')
+#   2. saves the AccessDecision row
+#   3. updates the item's access level and conditions (see DECISION_OUTCOMES)
+#   4. answers the waiting requests linked to this review (DM-01); older
+#      unlinked waiting requests for the same item are linked and answered too
+# Raises ValueError if the review is already closed (e.g. decided twice).
+def record_decision(item_id, assessment_id, decided_by, decision_type, rationale,
+                    conditions=None, valid_until=None):
+    if decision_type not in DECISION_OUTCOMES:
+        raise ValueError('Unknown decision type: ' + str(decision_type))
+    access_level, request_status = DECISION_OUTCOMES[decision_type]
+    final_conditions = (conditions or '').strip() or DEFAULT_CONDITIONS[decision_type]
+
+    cursor = database.connection.cursor()
+    try:
+        cursor.execute("""
+        UPDATE Assessment SET status = 'Decided'
+        WHERE assessmentId = %s AND itemId = %s AND status = 'In review'
+        """, (assessment_id, item_id))
+        if cursor.rowcount != 1:
+            raise ValueError('That review is already closed or does not belong to this item.')
+
+        cursor.execute("""
+        INSERT INTO AccessDecision (assessmentId, decidedBy, decisionType, conditions,
+                                    rationale, decisionDate, validUntil)
+        VALUES (%s, %s, %s, %s, %s, NOW(), %s)
+        """, (assessment_id, decided_by, decision_type, final_conditions,
+              rationale.strip(), valid_until or None))
+        decision_id = cursor.lastrowid
+
+        cursor.execute("""
+        UPDATE Item SET accessLevel = %s, accessConditions = COALESCE(%s, accessConditions)
+        WHERE itemId = %s
+        """, (access_level, final_conditions, item_id))
+
+        cursor.execute("""
+        UPDATE AccessRequest SET status = %s, assessmentId = %s
+        WHERE status = 'Submitted'
+          AND (assessmentId = %s OR (assessmentId IS NULL AND itemId = %s))
+        """, (request_status, assessment_id, assessment_id, item_id))
+
+        database.connection.commit()
+        return decision_id
+    except Exception:
+        database.connection.rollback()
+        raise
+    finally:
+        cursor.close()
