@@ -48,6 +48,11 @@ def create_app():
     # inbuilt error handler for 404 errors, returns a custom 404 page
     def not_found(e):
         return render_template("404.html"), 404
+
+    @app.errorhandler(403)
+    # signed-in users without the right role (role_required) get a custom 403 page
+    def forbidden(e):
+        return render_template("403.html"), 403
     
     @app.errorhandler(500)
     def internal_error(e):
