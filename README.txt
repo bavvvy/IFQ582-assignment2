@@ -25,27 +25,17 @@ This creates and populates the database:
 
 Note: Running this script again drops and recreates the database, including any changes made to existing records.
 
-3. DATABASE CONNECTION
+DATABASE CONNECTION
 
-Each team member must configure the application with their own local MySQL password.
+Copy the supplied .env.txt file to a new file named .env in the repository root, alongside run.py.
 
-Option 1 – Environment file (recommended for development)
+Replace the placeholder value with your local MySQL password:
 
-Create a file named .env in the repository root, alongside run.py, containing:
+DB_PASSWORD=your_mysql_password
 
-    DB_PASSWORD=your_mysql_password
+The application reads this configuration using Python's standard library. No additional packages are required.
 
-The application currently reads this password through project/__init__.py using python-dotenv.
-
-The .env file is excluded from Git version control.
-
-We are awaiting confirmation from the lecturer regarding the suitability of this approach for the final assignment submission.
-
-Option 2 – Local configuration
-
-Alternatively, temporarily set your MySQL password directly in your local copy of project/__init__.py by replacing the MYSQL_PASSWORD configuration value.
-
-Do not commit or publish your personal database password to GitHub. Restore the shared configuration before committing changes to this file.
+The .env file is excluded from Git version control to prevent personal database passwords from being shared.
 
 4. RUNNING THE APPLICATION
 

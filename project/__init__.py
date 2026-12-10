@@ -4,11 +4,21 @@
 from flask import Flask, render_template, session
 from flask_bootstrap import Bootstrap5
 from flask_mysqldb import MySQL
-import os
-from dotenv import load_dotenv
 from .forms import LogoutForm
+from pathlib import Path
 
 database = MySQL()
+
+# Read local MySQL password from the .env file
+def get_db_password():
+    env_path = Path(__file__).resolve().parent.parent / '.env'
+
+    for line in env_path.read_text(encoding="utf-8-sig").splitlines():
+        key, separator, value = line.partition('=')
+     
+        if separator and key.strip() == 'DB_PASSWORD':
+            return value.strip()
+    return None        
 
 # create a function that creates a web application
 # a web server will run this web application
@@ -16,21 +26,19 @@ def create_app():
     app = Flask(__name__)
     app.debug = False
     app.secret_key = "SecretKey1234" # TBD need to confirm if session info is necessary
-    
-    # MySQL configurations
-    load_dotenv()
 
+    bootstrap = Bootstrap5(app)
+
+    # MySQL configurations
     app.config['MYSQL_USER'] = 'root'
     app.config['MYSQL_DB'] = 'ifq582_assignment2'
-    app.config['MYSQL_PASSWORD'] = os.environ["DB_PASSWORD"]
+    app.config['MYSQL_PASSWORD'] = get_db_password()
     app.config['MYSQL_HOST'] = 'localhost'
     app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
 
     # initialise the database connection
     database.init_app(app)
-
-    bootstrap = Bootstrap5(app)
-    
+   
     # importing modules here to avoid circular references, register blueprints of routes
     from . import views
     
