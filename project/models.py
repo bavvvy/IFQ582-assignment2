@@ -52,18 +52,16 @@ def get_user_by_email(email):
 # The four roles allowed by AppUser.role in database.sql
 ROLES = ['Admin', 'Community Reviewer', 'Library Staff', 'Public User']
 
-# What each decision does (agreed decision outcomes, task D3):
-# decision type -> (new Item.accessLevel, new AccessRequest.status)
+# What each decision does (task D3: Approved or Rejected only, as in the
+# assignment brief): decision type -> (new Item.accessLevel, new AccessRequest.status)
 DECISION_OUTCOMES = {
     'Approved': ('Public', 'Approved'),
-    'Restricted': ('Restricted', 'Approved'),   # approved to view at the library only
-    'Rejected': ('Restricted', 'Declined'),
+    'Rejected': ('Restricted', 'Rejected'),
 }
 
 # Conditions saved on the item when the decision maker leaves them blank
 DEFAULT_CONDITIONS = {
     'Approved': None,  # keep the item's existing conditions
-    'Restricted': 'View at the library by approved request',
     'Rejected': 'Not for public display',
 }
 
@@ -300,15 +298,16 @@ def open_assessment_with_cursor(cursor, item_id, reviewer_id=None):
 # review (Assessment) is opened and the item becomes Under Review.
 # DM-01: the request is linked to that review (AccessRequest.assessmentId),
 # so every request can be traced to the decision that answers it.
+# DM-08: preferred_date is optional (a date, or None); the form validates it.
 # Returns the new requestId.
-def create_access_request(item_id, user_id, purpose, contact_phone=None):
+def create_access_request(item_id, user_id, purpose, contact_phone=None, preferred_date=None):
     cursor = database.connection.cursor()
     try:
         assessment_id = open_assessment_with_cursor(cursor, item_id)
         cursor.execute("""
-        INSERT INTO AccessRequest (itemId, userId, assessmentId, contactPhone, purpose, submittedDate, status)
-        VALUES (%s, %s, %s, %s, %s, NOW(), 'Submitted')
-        """, (item_id, user_id, assessment_id, contact_phone or None, purpose.strip()))
+        INSERT INTO AccessRequest (itemId, userId, assessmentId, contactPhone, purpose, preferredDate, submittedDate, status)
+        VALUES (%s, %s, %s, %s, %s, %s, NOW(), 'Submitted')
+        """, (item_id, user_id, assessment_id, contact_phone or None, purpose.strip(), preferred_date or None))
         request_id = cursor.lastrowid
         database.connection.commit()
         return request_id
@@ -436,7 +435,7 @@ def get_assessment_comments(assessment_id):
 
 
 # Adds a comment to an assessment. proposed_change and recommendation
-# ('Approved', 'Restricted' or 'Rejected') are optional.
+# ('Approved' or 'Rejected') are optional.
 # A Community Reviewer who comments on an unassigned review becomes its reviewer.
 # Returns the new commentId.
 def add_assessment_comment(assessment_id, author_id, author_role, comment_text,
