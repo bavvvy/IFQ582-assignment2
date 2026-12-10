@@ -1,0 +1,156 @@
+{# Purpose: Review page for one item (step 15).
+   Part A (Kanij): full item details, the open review, its waiting access requests
+   and the Approve/Reject decision form.
+   Part B (Mahmud): discussion, decision history and the cultural metadata form. #}
+
+{% extends 'base.html' %}
+{% block title %}Review: {{ item.title }} | Indigenous Collections Portal{% endblock %}
+
+{% block content %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+    {% endfor %}
+{% endwith %}
+
+<p><a href="{{ url_for('main.item_assessment') }}">Item Assessment</a> / {{ item.title }}</p>
+<h1>{{ item.title }}</h1>
+<p>
+    <span class="badge text-bg-secondary">{{ item.accessLevel }}</span>
+    {% if assessment %}
+        <span class="badge text-bg-warning">Review open since {{ assessment.openedDate.strftime('%d %b %Y') if assessment.openedDate else '' }}</span>
+        <span class="text-muted ms-2">Reviewer: {{ assessment.reviewerName or 'Not assigned' }}</span>
+    {% else %}
+        <span class="badge text-bg-light">No open review</span>
+    {% endif %}
+</p>
+<hr>
+
+<div class="row">
+    <div class="col-md-4 mb-3">
+        {% if item.imageFile %}
+            <img src="{{ url_for('static', filename='img/' ~ item.imageFile) }}" class="img-fluid border" alt="{{ item.title }}">
+        {% endif %}
+    </div>
+    <div class="col-md-8">
+        <h2 class="h4">Item details</h2>
+        <dl class="row">
+            <dt class="col-sm-4">Item type</dt><dd class="col-sm-8">{{ item.itemType }}</dd>
+            <dt class="col-sm-4">Creator</dt><dd class="col-sm-8">{{ item.creator or 'Unknown' }}</dd>
+            <dt class="col-sm-4">Creation date</dt><dd class="col-sm-8">{{ item.creationDate or 'Unknown' }}</dd>
+            <dt class="col-sm-4">Description</dt><dd class="col-sm-8">{{ item.description }}</dd>
+            <dt class="col-sm-4">Provenance</dt><dd class="col-sm-8">{{ item.provenance or 'Not recorded' }}</dd>
+            <dt class="col-sm-4">Cultural group</dt><dd class="col-sm-8">{{ item.culturalGroup }}</dd>
+            <dt class="col-sm-4">Cultural notes</dt><dd class="col-sm-8">{{ item.culturalNotes or 'None recorded' }}</dd>
+            <dt class="col-sm-4">Access conditions</dt><dd class="col-sm-8">{{ item.accessConditions or 'Not yet decided' }}</dd>
+            <dt class="col-sm-4">Access level</dt><dd class="col-sm-8">{{ item.accessLevel }}</dd>
+            <dt class="col-sm-4">Traditional Knowledge labels</dt>
+            <dd class="col-sm-8">
+                {% for label in labels %}
+                    <span class="badge text-bg-info me-1" title="{{ label.labelDescription }}">{{ label.labelName }}</span>
+                {% else %}
+                    No labels assigned
+                {% endfor %}
+            </dd>
+        </dl>
+    </div>
+</div>
+
+{% if not assessment %}
+    <div class="alert alert-info">
+        This item has no open review. Starting a review sets the item to Under Review until a decision is recorded.
+    </div>
+    <form method="POST" action="{{ url_for('main.start_review', item_id=item.itemId) }}">
+        {{ start_form.hidden_tag() }}
+        {{ start_form.submit(class="btn btn-outline-dark") }}
+    </form>
+{% else %}
+
+    <h2 class="h4 mt-4">Access requests waiting on this review</h2>
+    {% if requests %}
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle">
+            <thead>
+                <tr>
+                    <th>Requester</th>
+                    <th>Purpose</th>
+                    <th>Preferred viewing date</th>
+                    <th>Phone</th>
+                    <th>Submitted</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in requests %}
+                <tr>
+                    <td>{{ r.fullName }}<br><small class="text-muted">{{ r.email }}</small></td>
+                    <td>{{ r.purpose }}</td>
+                    <td>{{ r.preferredDate.strftime('%d %b %Y') if r.preferredDate else 'Not given' }}</td>
+                    <td>{{ r.contactPhone or 'Not given' }}</td>
+                    <td>{{ r.submittedDate.strftime('%d %b %Y') if r.submittedDate else '' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p>No access requests are waiting. This review was started by staff.</p>
+    {% endif %}
+
+    <h2 class="h4 mt-4">Record a decision</h2>
+    {% if can_decide %}
+        <p>Approved makes the item Public and approves the waiting requests.
+           Rejected keeps the item Restricted and rejects the waiting requests.</p>
+        <form method="POST" action="{{ url_for('main.decide', item_id=item.itemId) }}" novalidate>
+            {{ decision_form.hidden_tag() }}
+
+            <div class="mb-3">
+                {{ decision_form.decision.label(class="form-label fw-bold") }}
+                {% for choice in decision_form.decision %}
+                    <div class="form-check">
+                        {{ choice(class="form-check-input") }}
+                        {{ choice.label(class="form-check-label") }}
+                    </div>
+                {% endfor %}
+                {% for error in decision_form.decision.errors %}
+                    <div class="text-danger">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="mb-3">
+                {{ decision_form.rationale.label(class="form-label fw-bold") }}
+                {{ decision_form.rationale(class="form-control", rows=4) }}
+                {% for error in decision_form.rationale.errors %}
+                    <div class="text-danger">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="mb-3">
+                {{ decision_form.conditions.label(class="form-label") }}
+                {{ decision_form.conditions(class="form-control") }}
+                <div class="form-text">Left blank: Approved keeps the current conditions; Rejected uses "Not for public display".</div>
+                {% for error in decision_form.conditions.errors %}
+                    <div class="text-danger">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="mb-3">
+                {{ decision_form.valid_until.label(class="form-label") }}
+                {{ decision_form.valid_until(class="form-control") }}
+                {% for error in decision_form.valid_until.errors %}
+                    <div class="text-danger">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            {{ decision_form.submit(class="btn btn-dark") }}
+        </form>
+    {% else %}
+        <div class="alert alert-secondary">
+            Only a Community Reviewer or an Admin can record a decision.
+        </div>
+    {% endif %}
+{% endif %}
+
+{# ---- Part B (Mahmud): discussion, decision history and cultural metadata form go below ---- #}
+
+{% endblock %}
