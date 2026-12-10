@@ -528,3 +528,39 @@ def record_decision(item_id, assessment_id, decided_by, decision_type, rationale
         raise
     finally:
         cursor.close()
+
+
+# Community Reviewers may change only the cultural metadata of an item
+# (User Permissions: "Create and edit items" = cultural metadata only, ACCESS-07):
+# cultural group, cultural notes, access conditions and Traditional Knowledge labels.
+# Other descriptive fields and the access level are not touched.
+# If assessment_id is given, the change is logged in that review's discussion
+# (changeStatus 'Approved') so it appears in the item's history (ASSESS-04).
+def update_cultural_metadata(item_id, cultural_group, cultural_notes, access_conditions,
+                             label_ids=None, author_id=None, assessment_id=None):
+    cursor = database.connection.cursor()
+    try:
+        cursor.execute("""
+        UPDATE Item
+        SET culturalGroup = %s, culturalNotes = %s, accessConditions = %s
+        WHERE itemId = %s
+        """, (cultural_group.strip(), (cultural_notes or '').strip() or None,
+              (access_conditions or '').strip() or 'Not yet decided', item_id))
+        if cursor.rowcount == 0:
+            cursor.execute("SELECT itemId FROM Item WHERE itemId = %s", (item_id,))
+            if cursor.fetchone() is None:
+                raise ValueError('Item not found.')
+        set_item_labels(cursor, item_id, label_ids)
+        if assessment_id and author_id:
+            cursor.execute("""
+            INSERT INTO AssessmentComment (assessmentId, authorId, commentText, proposedChange,
+                                           changeStatus, recommendation, createdDate)
+            VALUES (%s, %s, %s, %s, 'Approved', NULL, NOW())
+            """, (assessment_id, author_id, 'Updated the cultural metadata.',
+                  'Cultural group, cultural notes, access conditions and labels updated'))
+        database.connection.commit()
+    except Exception:
+        database.connection.rollback()
+        raise
+    finally:
+        cursor.close()
