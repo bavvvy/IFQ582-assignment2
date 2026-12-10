@@ -1,0 +1,89 @@
+{# Purpose: Item Assessment review queue (step 15, part A).
+   Lists items under review for Admin, Community Reviewers and Library Staff,
+   and lets them start a review of any other item. #}
+
+{% extends 'base.html' %}
+{% block title %}Item Assessment | Indigenous Collections Portal{% endblock %}
+
+{% block content %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+    {% endfor %}
+{% endwith %}
+
+<h1>Item Assessment</h1>
+<p class="text-muted">Signed in as {{ session.get('fullName') }} ({{ session.get('role') }})</p>
+
+<h2 class="h4 mt-4">Review queue</h2>
+<p>Items waiting for a decision, oldest first.</p>
+
+{% if assessments %}
+<div class="table-responsive">
+    <table class="table table-bordered align-middle">
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th>Cultural group</th>
+                <th>Review opened</th>
+                <th>Reviewer</th>
+                <th>Waiting requests</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for a in assessments %}
+            <tr>
+                <td>{{ a.title }}</td>
+                <td>{{ a.culturalGroup }}</td>
+                <td>{{ a.openedDate.strftime('%d %b %Y') if a.openedDate else '' }}</td>
+                <td>{{ a.reviewerName or 'Not assigned' }}</td>
+                <td>{{ a.waitingRequests }}</td>
+                <td>
+                    <a class="btn btn-outline-dark btn-sm"
+                       href="{{ url_for('main.assessment_review', item_id=a.itemId) }}">Review</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+    <div class="alert alert-info">No items are waiting for review.</div>
+{% endif %}
+
+<h2 class="h4 mt-5">Other items</h2>
+<p>Open an item to see its details, or start a review without an access request.</p>
+
+<div class="table-responsive">
+    <table class="table table-bordered align-middle">
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th>Type</th>
+                <th>Access level</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in other_items %}
+            <tr>
+                <td>{{ item.title }}</td>
+                <td>{{ item.itemType }}</td>
+                <td>{{ item.accessLevel }}</td>
+                <td class="d-flex gap-2">
+                    <a class="btn btn-outline-dark btn-sm"
+                       href="{{ url_for('main.assessment_review', item_id=item.itemId) }}">Open</a>
+                    <form method="POST" action="{{ url_for('main.start_review', item_id=item.itemId) }}">
+                        {{ start_form.hidden_tag() }}
+                        {{ start_form.submit(class="btn btn-outline-secondary btn-sm") }}
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}
