@@ -3,7 +3,7 @@
 
 from flask import Blueprint, render_template, request, session, abort, redirect, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
-from .models import get_items, get_item, get_item_labels, get_user_by_email, create_user
+from .models import get_items, get_item, get_item_labels, get_user_by_email, create_user, get_users
 from .forms import LoginForm, LogoutForm, RegisterForm
 from .wrappers import login_required
 
@@ -71,6 +71,15 @@ def register():
             return redirect(url_for('main.login'))
 
     return render_template('registerPage.html', form=form, error=error)
+
+
+@bp.route('/admin/users/')
+@login_required
+@role_required('Admin')
+def user_administration():
+    users = get_users()
+
+    return render_template('userAdministrationPage.html', users=users)
 
 
 @bp.route('/logout/', methods=['POST'])

@@ -1,0 +1,49 @@
+{# Purpose: User administration interface.
+   Allows administrators to view users and manage their roles. #}
+
+{% extends 'base.html' %}
+{% block title %}User Administration | Indigenous Collections Portal{% endblock %}
+
+{% block content %}
+
+<div class="container">
+
+    <h1>User Administration</h1>
+
+    <p>View registered users and manage their assigned roles.</p>
+
+    <table class="table table-striped table-hover">
+
+        <thead>
+            <tr>
+                <th>User ID</th>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Community</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for user in users %}
+            <tr>
+                <td>{{ user.userId }}</td>
+                <td>{{ user.fullName }}</td>
+                <td>{{ user.email }}</td>
+                <td>{{ user.role }}</td>
+                <td>{{ user.community or '-' }}</td>
+                <td>
+                    <button type="button" class=""btn btn-outline-primary btn-sm>
+                        Edit Role
+                    </button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+
+    </table>
+
+</div>
+
+{% endblock %}
