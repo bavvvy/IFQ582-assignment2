@@ -2,9 +2,9 @@
 # Connects user requests, database operations, forms and HTML templates
 
 from flask import Blueprint, render_template, request, session, abort, redirect, url_for
-from werkzeug.security import check_password_hash
-from .models import get_items, get_item, get_item_labels, get_user_by_email
-from .forms import LoginForm, LogoutForm
+from werkzeug.security import check_password_hash, generate_password_hash
+from .models import get_items, get_item, get_item_labels, get_user_by_email, create_user
+from .forms import LoginForm, LogoutForm, RegisterForm
 from .wrappers import login_required
 
 from flask import flash
@@ -46,6 +46,31 @@ def login():
         error = 'Invalid email or password. Please try again.'
 
     return render_template('loginPage.html', form=form, error=error)
+
+
+@bp.route('/register/', methods=['GET', 'POST'])
+def register():
+    form = RegisterForm()
+    error = None
+
+    if form.validate_on_submit():
+        full_name = form.fullName.data.strip()
+        email = form.email.data.strip().lower()
+        password = form.password.data
+
+        user = get_user_by_email(email)
+    
+        if user is not None:
+            error = 'This email is already register'
+        else: 
+            password_hash = generate_password_hash(password)
+
+            create_user(full_name, email, password_hash)
+
+            flash('Account created successfully. Please log in.', 'success')
+            return redirect(url_for('main.login'))
+
+    return render_template('registerPage.html', form=form, error=error)
 
 
 @bp.route('/logout/', methods=['POST'])
