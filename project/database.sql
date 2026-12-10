@@ -80,7 +80,7 @@ CREATE TABLE AssessmentComment (
     FOREIGN KEY (assessmentId) REFERENCES Assessment (assessmentId) ON DELETE CASCADE,
     FOREIGN KEY (authorId) REFERENCES AppUser (userId),
     CHECK (changeStatus IN ('None', 'Proposed', 'Approved')),
-    CHECK (recommendation IS NULL OR recommendation IN ('Approved', 'Restricted', 'Rejected'))
+    CHECK (recommendation IS NULL OR recommendation IN ('Approved', 'Rejected'))  -- D3: Restricted removed
 ) ENGINE=InnoDB;
 
 CREATE TABLE AccessDecision (
@@ -94,7 +94,7 @@ CREATE TABLE AccessDecision (
     validUntil DATE,
     FOREIGN KEY (assessmentId) REFERENCES Assessment (assessmentId) ON DELETE CASCADE,
     FOREIGN KEY (decidedBy) REFERENCES AppUser (userId),
-    CHECK (decisionType IN ('Approved', 'Restricted', 'Rejected'))
+    CHECK (decisionType IN ('Approved', 'Rejected'))  -- D3: Restricted removed
 ) ENGINE=InnoDB;
 
 CREATE TABLE AccessRequest (
@@ -104,12 +104,13 @@ CREATE TABLE AccessRequest (
     assessmentId INT,  -- DM-01: new
     contactPhone VARCHAR(20),
     purpose TEXT NOT NULL,
+    preferredDate DATE,  -- DM-08: optional preferred viewing date
     submittedDate DATETIME NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'Submitted',
     FOREIGN KEY (itemId) REFERENCES Item (itemId) ON DELETE CASCADE,
     FOREIGN KEY (userId) REFERENCES AppUser (userId),
     FOREIGN KEY (assessmentId) REFERENCES Assessment (assessmentId) ON DELETE SET NULL,
-    CHECK (status IN ('Submitted', 'Approved', 'Declined'))
+    CHECK (status IN ('Submitted', 'Approved', 'Rejected'))  -- D3: Declined renamed Rejected
 ) ENGINE=InnoDB;
 
 -- Every demo account uses the password: Portal2026!
@@ -188,15 +189,15 @@ INSERT INTO Assessment (assessmentId, itemId, reviewerId, openedDate, status) VA
 INSERT INTO AssessmentComment (commentId, assessmentId, authorId, commentText, proposedChange, changeStatus, recommendation, createdDate) VALUES
     (1, 5, 2, 'Provenance: transferred from the mission station archive in 1971. Pages 14-38 name individuals.', NULL, 'None', NULL, '2026-10-21 09:15:00'),
     (2, 5, 5, 'Many names belong to people who have passed away. Consult the community before release.', 'Add label TK Culturally Sensitive', 'Proposed', NULL, '2026-10-23 14:40:00'),
-    (3, 5, 4, 'Agree the names need care. Could it be restricted so families can view it at the library?', 'Set access conditions: view at the library with family support', 'Proposed', 'Restricted', '2026-10-26 11:05:00'),
-    (4, 2, 5, 'Seasonal notes should be shared with explanation. Restricted viewing seems right.', 'Add label TK Seasonal', 'Approved', 'Restricted', '2026-03-10 10:20:00'),
+    (3, 5, 4, 'Agree the names need care. Could it be restricted so families can view it at the library?', 'Set access conditions: view at the library with family support', 'Proposed', 'Rejected', '2026-10-26 11:05:00'),
+    (4, 2, 5, 'Seasonal notes should be shared with explanation. Restricted viewing seems right.', 'Add label TK Seasonal', 'Approved', 'Rejected', '2026-03-10 10:20:00'),
     (5, 8, 3, 'Recording came from the oral history project. The tape is in good condition.', NULL, 'None', NULL, '2026-11-11 08:50:00'),
     (6, 8, 6, 'Parts of this story are for initiated people only. Please do not decide yet.', NULL, 'None', 'Rejected', '2026-11-12 16:05:00'),
     (7, 1, 4, 'Matches the community''s records. Happy for it to be public with credit.', NULL, 'None', 'Approved', '2026-03-12 10:00:00');
 
 INSERT INTO AccessDecision (decisionId, assessmentId, decidedBy, decisionType, conditions, rationale, decisionDate, validUntil) VALUES
     (1, 1, 4, 'Approved', 'Credit the Lakeside Elders Council', 'Community agreed the photograph can be shared online.', '2026-03-16 14:00:00', '2031-03-16'),
-    (2, 2, 5, 'Restricted', 'View at the library by approved request', 'Seasonal knowledge: record can be public, file stays restricted.', '2026-03-16 14:20:00', NULL),
+    (2, 2, 5, 'Rejected', 'View at the library by approved request', 'Seasonal knowledge: record can be public, file stays restricted.', '2026-03-16 14:20:00', NULL),
     (3, 3, 4, 'Rejected', 'Not for public display', 'Personal recording: community asked that it stays private.', '2026-03-23 11:30:00', NULL),
     (4, 4, 6, 'Approved', 'Credit the community. Non-commercial use only', 'Shared with the permission of the council.', '2026-03-30 15:00:00', '2028-03-30'),
     (5, 6, 4, 'Approved', 'Credit the Coastal Community Council', 'Council agreed the photographs can be shared. Site locations stay hidden.', '2026-04-20 10:10:00', '2031-04-20'),
@@ -205,12 +206,12 @@ INSERT INTO AccessDecision (decisionId, assessmentId, decidedBy, decisionType, c
     (8, 10, 4, 'Approved', 'Credit the Lakeside Elders Council', 'Committee agreed the programme can be shared.', '2026-06-01 09:40:00', '2030-06-01'),
     (9, 11, 5, 'Approved', 'Credit the artist and the community', 'The artist''s family gave permission.', '2026-06-01 09:55:00', NULL),
     (10, 12, 6, 'Approved', 'Credit the community language group', 'Shared for learning by the language group.', '2026-06-15 13:20:00', NULL),
-    (11, 13, 6, 'Restricted', 'View at the library by approved request', 'Record can be public. The chart itself is viewed at the library.', '2026-06-22 10:00:00', NULL);
+    (11, 13, 6, 'Rejected', 'View at the library by approved request', 'Record can be public. The chart itself is viewed at the library.', '2026-06-22 10:00:00', NULL);
 
-INSERT INTO AccessRequest (requestId, itemId, userId, assessmentId, contactPhone, purpose, submittedDate, status) VALUES
-    (1, 2, 7, 2, '0400 000 001', 'Research for a thesis chapter on seasonal land management', '2026-03-04 17:10:00', 'Approved'),
-    (2, 4, 8, 5, NULL, 'Community history project for a local school', '2026-10-28 18:45:00', 'Submitted'),
-    (3, 3, 9, 3, '0400 000 003', 'Compare the audio with a published article', '2026-03-10 08:30:00', 'Declined'),
-    (4, 9, 7, 8, '0400 000 001', 'Research on oral storytelling for a thesis chapter', '2026-11-12 20:15:00', 'Submitted'),
-    (5, 4, 9, 5, '0400 000 003', 'Family history research about the mission station', '2026-11-01 09:05:00', 'Submitted');
+INSERT INTO AccessRequest (requestId, itemId, userId, assessmentId, contactPhone, purpose, preferredDate, submittedDate, status) VALUES
+    (1, 2, 7, 2, '0400 000 001', 'Research for a thesis chapter on seasonal land management', NULL, '2026-03-04 17:10:00', 'Rejected'),
+    (2, 4, 8, 5, NULL, 'Community history project for a local school', '2027-02-15', '2026-10-28 18:45:00', 'Submitted'),
+    (3, 3, 9, 3, '0400 000 003', 'Compare the audio with a published article', NULL, '2026-03-10 08:30:00', 'Rejected'),
+    (4, 9, 7, 8, '0400 000 001', 'Research on oral storytelling for a thesis chapter', '2027-01-20', '2026-11-12 20:15:00', 'Submitted'),
+    (5, 4, 9, 5, '0400 000 003', 'Family history research about the mission station', NULL, '2026-11-01 09:05:00', 'Submitted');
 
