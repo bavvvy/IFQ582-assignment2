@@ -151,6 +151,132 @@
     {% endif %}
 {% endif %}
 
-{# ---- Part B (Mahmud): discussion, decision history and cultural metadata form go below ---- #}
+{# ---------------- Part B (Mahmud): discussion, decision history and cultural metadata ---------------- #}
+
+{% if assessment %}
+<h2 class="h4 mt-5">Discussion</h2>
+{% if comments %}
+    {% for c in comments %}
+    <div class="card mb-2">
+        <div class="card-body">
+            <p class="mb-1">
+                <strong>{{ c.fullName }}</strong>
+                <span class="text-muted">({{ c.role }}) · {{ c.createdDate.strftime('%d %b %Y %H:%M') if c.createdDate else '' }}</span>
+            </p>
+            <p class="mb-1">{{ c.commentText }}</p>
+            {% if c.proposedChange %}
+                <p class="mb-1"><small>Proposed change: {{ c.proposedChange }}
+                    <span class="badge text-bg-light">{{ c.changeStatus }}</span></small></p>
+            {% endif %}
+            {% if c.recommendation %}
+                <span class="badge text-bg-secondary">Recommends: {{ c.recommendation }}</span>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+    <p>No comments yet.</p>
+{% endif %}
+
+{% if can_comment %}
+<form method="POST" action="{{ url_for('main.add_comment', item_id=item.itemId) }}" class="mt-3" novalidate>
+    {{ comment_form.hidden_tag() }}
+    <div class="mb-3">
+        {{ comment_form.comment_text.label(class="form-label fw-bold") }}
+        {{ comment_form.comment_text(class="form-control", rows=3) }}
+        {% for error in comment_form.comment_text.errors %}
+            <div class="text-danger">{{ error }}</div>
+        {% endfor %}
+    </div>
+    <div class="row">
+        <div class="col-md-8 mb-3">
+            {{ comment_form.proposed_change.label(class="form-label") }}
+            {{ comment_form.proposed_change(class="form-control") }}
+            {% for error in comment_form.proposed_change.errors %}
+                <div class="text-danger">{{ error }}</div>
+            {% endfor %}
+        </div>
+        <div class="col-md-4 mb-3">
+            {{ comment_form.recommendation.label(class="form-label") }}
+            {{ comment_form.recommendation(class="form-select") }}
+            {% for error in comment_form.recommendation.errors %}
+                <div class="text-danger">{{ error }}</div>
+            {% endfor %}
+        </div>
+    </div>
+    {{ comment_form.submit(class="btn btn-outline-dark") }}
+</form>
+{% endif %}
+{% endif %}
+
+<h2 class="h4 mt-5">Decision history</h2>
+{% if history %}
+<div class="table-responsive">
+    <table class="table table-bordered align-middle">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Decision</th>
+                <th>Decided by</th>
+                <th>Conditions</th>
+                <th>Reason</th>
+                <th>Valid until</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for d in history %}
+            <tr>
+                <td>{{ d.decisionDate.strftime('%d %b %Y') if d.decisionDate else '' }}</td>
+                <td>{{ d.decisionType }}</td>
+                <td>{{ d.decidedByName }}</td>
+                <td>{{ d.conditions or '' }}</td>
+                <td>{{ d.rationale }}</td>
+                <td>{{ d.validUntil.strftime('%d %b %Y') if d.validUntil else '' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+    <p>No decisions have been recorded for this item yet.</p>
+{% endif %}
+
+{% if can_edit_metadata %}
+<h2 class="h4 mt-5">Cultural metadata</h2>
+<p>Community Reviewers and Admin can update the cultural information. Other fields and the access level do not change here.</p>
+<form method="POST" action="{{ url_for('main.update_metadata', item_id=item.itemId) }}" novalidate>
+    {{ metadata_form.hidden_tag() }}
+    <div class="mb-3">
+        {{ metadata_form.cultural_group.label(class="form-label fw-bold") }}
+        {{ metadata_form.cultural_group(class="form-control") }}
+        {% for error in metadata_form.cultural_group.errors %}
+            <div class="text-danger">{{ error }}</div>
+        {% endfor %}
+    </div>
+    <div class="mb-3">
+        {{ metadata_form.cultural_notes.label(class="form-label") }}
+        {{ metadata_form.cultural_notes(class="form-control", rows=3) }}
+        {% for error in metadata_form.cultural_notes.errors %}
+            <div class="text-danger">{{ error }}</div>
+        {% endfor %}
+    </div>
+    <div class="mb-3">
+        {{ metadata_form.access_conditions.label(class="form-label") }}
+        {{ metadata_form.access_conditions(class="form-control") }}
+        {% for error in metadata_form.access_conditions.errors %}
+            <div class="text-danger">{{ error }}</div>
+        {% endfor %}
+    </div>
+    <div class="mb-3">
+        {{ metadata_form.labels.label(class="form-label") }}
+        {{ metadata_form.labels(class="form-select", size=5) }}
+        <div class="form-text">Hold Ctrl to choose more than one label.</div>
+        {% for error in metadata_form.labels.errors %}
+            <div class="text-danger">{{ error }}</div>
+        {% endfor %}
+    </div>
+    {{ metadata_form.submit(class="btn btn-outline-dark") }}
+</form>
+{% endif %}
 
 {% endblock %}
