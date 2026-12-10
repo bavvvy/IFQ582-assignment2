@@ -17,6 +17,12 @@ from .wrappers import role_required
 ASSESSMENT_ROLES = ('Admin', 'Community Reviewer', 'Library Staff')
 DECISION_ROLES = ('Admin', 'Community Reviewer')
 
+# Step 15 part B
+from .models import get_assessment_comments, add_assessment_comment, get_decision_history, get_labels, update_cultural_metadata
+from .forms import CommentForm, MetadataForm
+COMMENT_ROLES = ('Admin', 'Community Reviewer', 'Library Staff')
+METADATA_ROLES = ('Admin', 'Community Reviewer')
+
 bp = Blueprint('main', __name__)
 
 @bp.route('/login/', methods=['GET', 'POST'])
@@ -90,19 +96,82 @@ def item_assessment():
 
 # Shows the review page for one item. Used by the GET route and when a
 # submitted decision form has errors (so the errors can be shown).
-def render_review(item_id, decision_form, status=200):
+def render_review(item_id, decision_form, status=200, comment_form=None, metadata_form=None):
     item = get_item(item_id)
     if item is None:
         abort(404)
+    labels = get_item_labels(item_id)
     assessment = get_open_assessment(item_id)
     waiting = []
+    comments = []
     if assessment:
         waiting = [r for r in get_all_requests()
                    if r['assessmentId'] == assessment['assessmentId'] and r['status'] == 'Submitted']
-    return render_template('assessmentReview.html', item=item, labels=get_item_labels(item_id),
+        comments = get_assessment_comments(assessment['assessmentId'])
+    if comment_form is None:
+        comment_form = CommentForm()
+    if metadata_form is None:
+        metadata_form = MetadataForm(data={
+            'cultural_group': item['culturalGroup'],
+            'cultural_notes': item['culturalNotes'],
+            'access_conditions': item['accessConditions'],
+            'labels': [label['labelId'] for label in labels],
+        })
+    metadata_form.labels.choices = label_choices()
+    return render_template('assessmentReview.html', item=item, labels=labels,
                            assessment=assessment, requests=waiting,
                            decision_form=decision_form, start_form=StartReviewForm(),
-                           can_decide=session.get('role') in DECISION_ROLES), status
+                           can_decide=session.get('role') in DECISION_ROLES,
+                           comments=comments, comment_form=comment_form,
+                           history=get_decision_history(item_id),
+                           metadata_form=metadata_form,
+                           can_comment=session.get('role') in COMMENT_ROLES,
+                           can_edit_metadata=session.get('role') in METADATA_ROLES), status
+
+
+# Options for the Traditional Knowledge labels list
+def label_choices():
+    return [(label['labelId'], label['labelName']) for label in get_labels()]
+
+
+# Adds a comment to the item's open review (ASSESS-04)
+@bp.route('/item-assessment/<int:item_id>/comment/', methods=['POST'])
+@login_required
+@role_required(*COMMENT_ROLES)
+def add_comment(item_id):
+    if get_item(item_id) is None:
+        abort(404)
+    assessment = get_open_assessment(item_id)
+    if assessment is None:
+        flash('This item has no open review, so comments cannot be added.', 'warning')
+        return redirect(url_for('main.assessment_review', item_id=item_id))
+    form = CommentForm()
+    if not form.validate_on_submit():
+        return render_review(item_id, DecisionForm(), 400, comment_form=form)
+    add_assessment_comment(assessment['assessmentId'], session['userId'], session.get('role'),
+                           form.comment_text.data, form.proposed_change.data,
+                           form.recommendation.data)
+    flash('Comment added.', 'success')
+    return redirect(url_for('main.assessment_review', item_id=item_id))
+
+
+# Community Reviewer / Admin update the cultural metadata only (ACCESS-07)
+@bp.route('/item-assessment/<int:item_id>/metadata/', methods=['POST'])
+@login_required
+@role_required(*METADATA_ROLES)
+def update_metadata(item_id):
+    if get_item(item_id) is None:
+        abort(404)
+    form = MetadataForm()
+    form.labels.choices = label_choices()
+    if not form.validate_on_submit():
+        return render_review(item_id, DecisionForm(), 400, metadata_form=form)
+    assessment = get_open_assessment(item_id)
+    update_cultural_metadata(item_id, form.cultural_group.data, form.cultural_notes.data,
+                             form.access_conditions.data, form.labels.data, session['userId'],
+                             assessment['assessmentId'] if assessment else None)
+    flash('Cultural metadata updated.', 'success')
+    return redirect(url_for('main.assessment_review', item_id=item_id))
 
 
 @bp.route('/item-assessment/<int:item_id>/')
