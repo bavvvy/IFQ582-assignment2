@@ -3,12 +3,20 @@
 
 from functools import wraps
 from flask import session, redirect, url_for, abort
+from .models import get_user_by_id
 
 def login_required(func):
     @wraps(func)
     def wrapper(*args, **kwargs):
         if 'userId' not in session:
             return redirect(url_for('main.login'))
+
+        user = get_user_by_id(session.get('userId'))
+        if user is None:
+            session.clear()
+            return redirect(url_for('main.login'))
+        session['role'] = user['role']
+
         return func(*args, **kwargs)
     return wrapper
 

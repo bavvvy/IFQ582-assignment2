@@ -18,7 +18,7 @@ ASSESSMENT_ROLES = ('Admin', 'Community Reviewer', 'Library Staff')
 DECISION_ROLES = ('Admin', 'Community Reviewer')
 
 # Step 15 part B
-from .models import get_assessment_comments, add_assessment_comment, get_decision_history, get_labels, update_cultural_metadata, update_user_role
+from .models import get_assessment_comments, add_assessment_comment, get_decision_history, get_labels, update_cultural_metadata, update_user_role, get_user_by_id, count_admins
 from .forms import CommentForm, MetadataForm
 COMMENT_ROLES = ('Admin', 'Community Reviewer', 'Library Staff')
 METADATA_ROLES = ('Admin', 'Community Reviewer')
@@ -95,7 +95,17 @@ def role(user_id):
     form = UserAdministrationForm()
 
     if form.validate_on_submit():
+        user = get_user_by_id(user_id)
+        if user is None:
+            abort(404)
         new_role = form.role.data
+        current_role = user['role']
+        total = count_admins()
+
+        if current_role == "Admin" and new_role != "Admin" and total == 1:
+            flash('Cannot remove the last administrator.', 'warning')
+            return redirect(url_for('main.user_administration'))
+     
         update_user_role(user_id, new_role)
 
         flash('Role updated successfully.', 'success')

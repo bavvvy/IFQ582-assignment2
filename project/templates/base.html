@@ -38,7 +38,15 @@
                                 <li class="nav-item">
                                     <a class="nav-link" href="{{ url_for('main.item_assessment') }}">Item Assessment</a>
                                 </li>
+
                             {% endif %}
+
+                            
+                        {% if session.get('role') == 'Admin' %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('main.user_administration') }}">Manage Accounts</a>
+                            </li>
+                        {% endif %}
 
                             <li class="nav-item">
                                 <span class="navbar-text">
