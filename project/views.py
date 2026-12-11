@@ -4,7 +4,7 @@
 from flask import Blueprint, render_template, request, session, abort, redirect, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 from .models import get_items, get_item, get_item_labels, get_user_by_email, create_user, get_users
-from .forms import LoginForm, LogoutForm, RegisterForm
+from .forms import LoginForm, LogoutForm, RegisterForm, UserAdministrationForm
 from .wrappers import login_required
 
 from flask import flash
@@ -18,7 +18,7 @@ ASSESSMENT_ROLES = ('Admin', 'Community Reviewer', 'Library Staff')
 DECISION_ROLES = ('Admin', 'Community Reviewer')
 
 # Step 15 part B
-from .models import get_assessment_comments, add_assessment_comment, get_decision_history, get_labels, update_cultural_metadata
+from .models import get_assessment_comments, add_assessment_comment, get_decision_history, get_labels, update_cultural_metadata, update_user_role
 from .forms import CommentForm, MetadataForm
 COMMENT_ROLES = ('Admin', 'Community Reviewer', 'Library Staff')
 METADATA_ROLES = ('Admin', 'Community Reviewer')
@@ -79,7 +79,29 @@ def register():
 def user_administration():
     users = get_users()
 
-    return render_template('userAdministrationPage.html', users=users)
+    forms = {}
+
+    for user in users:
+        forms[user['userId']] = UserAdministrationForm(
+            data={'role': user['role']}
+        )
+    return render_template('userAdministrationPage.html', forms=forms, users=users)
+
+
+@bp.route('/role/<int:user_id>/', methods=['POST'])
+@login_required
+@role_required('Admin')
+def role(user_id):
+    form = UserAdministrationForm()
+
+    if form.validate_on_submit():
+        new_role = form.role.data
+        update_user_role(user_id, new_role)
+
+        flash('Role updated successfully.', 'success')
+        return redirect(url_for('main.user_administration'))
+
+    abort(400)
 
 
 @bp.route('/logout/', methods=['POST'])

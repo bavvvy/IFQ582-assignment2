@@ -25,7 +25,7 @@ class RegisterForm(FlaskForm):
 class UserAdministrationForm(FlaskForm):
     role = SelectField("User Role", choices = [('Admin', 'Admin'), ('Community Reviewer', 'Community Reviewer'), ('Library Staff', 'Library Staff'), ('Public User', 'Public User')], validators = [DataRequired()])
     community = StringField("Community", validators = [Optional(), Length(max=100)])
-    submit = SubmitField("Update Account")
+    submit = SubmitField("Save Changes")
 
 
 # Step 15: Approve or Reject an item's open review (Admin and Community Reviewer)

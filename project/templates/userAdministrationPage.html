@@ -27,16 +27,23 @@
 
         <tbody>
             {% for user in users %}
+            {% set form = forms[user.userId] %}
             <tr>
                 <td>{{ user.userId }}</td>
                 <td>{{ user.fullName }}</td>
                 <td>{{ user.email }}</td>
                 <td>{{ user.role }}</td>
                 <td>{{ user.community or '-' }}</td>
-                <td>
-                    <button type="button" class=""btn btn-outline-primary btn-sm>
-                        Edit Role
-                    </button>
+                <td><form method="POST"
+                        action="{{ url_for('main.role', user_id=user.userId) }}">
+
+                        {{ form.hidden_tag() }}
+
+                        {{ form.role(class="form-select") }}
+
+                        {{ form.submit(class="btn btn-primary") }}
+
+                    </form>
                 </td>
             </tr>
             {% endfor %}
