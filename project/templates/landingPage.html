@@ -39,6 +39,10 @@
 
     </form>
 
+    {% if session.get('role') in ['Admin', 'Library Staff'] %}
+        <p><a href="{{ url_for('main.add_item') }}" class="btn btn-outline-dark">Add an item</a></p>
+    {% endif %}
+
     {% if items %}
         <p class="text-muted">{{ items|length }} item{{ '' if items|length == 1 else 's' }} found</p>
     {% elif not form.errors %}

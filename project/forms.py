@@ -2,9 +2,10 @@
 # Defines form fields and validation rules using Flask-WTF and WTForms
 
 from flask_wtf import FlaskForm
+from flask_wtf.file import FileField, FileAllowed, FileSize
 from datetime import date
 from wtforms import StringField, PasswordField, SubmitField, SelectField
-from wtforms import RadioField, TextAreaField, DateField, SelectMultipleField
+from wtforms import RadioField, TextAreaField, DateField, SelectMultipleField, BooleanField
 from wtforms.validators import DataRequired, Email, Length, EqualTo, Optional, ValidationError
 
 class LoginForm(FlaskForm):
@@ -85,6 +86,50 @@ class SearchForm(FlaskForm):
     item_type = SelectField('Category', default='', choices=[('', 'All categories')])
     cultural_group = SelectField('Cultural group', default='', choices=[('', 'All cultural groups')])
     access_level = SelectField('Access level', default='', choices=ACCESS_LEVEL_CHOICES)
+
+
+# Add or edit a collection item (step 23: Admin and Library Staff).
+# There is no access level field: only a review decision changes it.
+# Field lengths match the Item table in database.sql.
+ITEM_TYPES = ['Artwork', 'Cultural artefact', 'Film', 'Language material',
+              'Manuscript', 'Oral history', 'Photograph']
+
+
+class ItemForm(FlaskForm):
+    title = StringField('Title', validators=[DataRequired(message='Enter a title.'), Length(max=150)])
+    description = TextAreaField('Description',
+                                validators=[DataRequired(message='Enter a description.'), Length(max=2000)])
+    item_type = SelectField('Item type', choices=[('', 'Choose a type')] + [(t, t) for t in ITEM_TYPES],
+                            validators=[DataRequired(message='Choose an item type.')])
+    creator = StringField('Creator (optional)', validators=[Optional(), Length(max=100)])
+    creation_date = StringField('Creation date (optional, e.g. 1971 or c.1958)',
+                                validators=[Optional(), Length(max=30)])
+    provenance = StringField('Provenance (optional)', validators=[Optional(), Length(max=200)])
+    cultural_group = StringField('Cultural group',
+                                 validators=[DataRequired(message='Enter the cultural group.'), Length(max=100)])
+    cultural_notes = TextAreaField('Cultural notes (optional)', validators=[Optional(), Length(max=2000)])
+    access_conditions = StringField('Access conditions (optional)', validators=[Optional(), Length(max=250)])
+    labels = SelectMultipleField('Traditional Knowledge labels (optional)', coerce=int)
+    image = FileField('Image (optional, PNG or JPEG, up to 2 MB)', validators=[
+        FileAllowed(['png', 'jpg', 'jpeg'], 'Upload a PNG or JPEG image.'),
+        FileSize(max_size=2 * 1024 * 1024, message='The image must be 2 MB or smaller.')])
+    submit = SubmitField('Save item')
+
+    # The file name can be changed, so also check the first bytes of the file
+    def validate_image(self, field):
+        file = field.data
+        if file and getattr(file, 'filename', ''):
+            start = file.stream.read(8)
+            file.stream.seek(0)
+            if not (start.startswith(b'\x89PNG') or start.startswith(b'\xff\xd8\xff')):
+                raise ValidationError('The file is not a PNG or JPEG image.')
+
+
+# Admin confirms an item deletion
+class DeleteItemForm(FlaskForm):
+    confirm = BooleanField('I understand this item and its history will be permanently deleted.',
+                           validators=[DataRequired(message='Tick the box to confirm.')])
+    submit = SubmitField('Delete item')
 
 
 # Capture and validate information submitted by a user requesting access to an item
