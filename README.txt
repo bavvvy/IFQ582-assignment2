@@ -25,17 +25,24 @@ This creates and populates the database:
 
 Note: Running this script again drops and recreates the database, including any changes made to existing records.
 
-DATABASE CONNECTION
+LOCAL CONFIGURATION
 
 Copy the supplied .env.txt file to a new file named .env in the repository root, alongside run.py.
 
-Replace the placeholder value with your local MySQL password:
+Replace both placeholder values with your local configuration:
 
 DB_PASSWORD=your_mysql_password
+SECRET_KEY=your_flask_secret_key
+
+To generate a secure Flask secret key, run the following command in the terminal:
+
+python -c "import secrets; print(secrets.token_hex(32))"
+
+Copy the generated value into SECRET_KEY in the .env file.
 
 The application reads this configuration using Python's standard library. No additional packages are required.
 
-The .env file is excluded from Git version control to prevent personal database passwords from being shared.
+The .env file is excluded from Git version control to prevent database passwords and secret keys from being shared.
 
 4. RUNNING THE APPLICATION
 

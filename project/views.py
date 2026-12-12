@@ -5,10 +5,10 @@ from flask import Blueprint, render_template, request, session, abort, redirect,
 from werkzeug.security import check_password_hash, generate_password_hash
 from pathlib import Path
 from uuid import uuid4
-from .models import (get_items, get_item, get_item_labels, get_user_by_email, create_user, get_users, 
-                     get_open_assessments, get_open_assessment, open_assessment, record_decision, 
-                     get_all_requests, get_assessment_comments, add_assessment_comment, get_decision_history, get_labels, 
-                     update_cultural_metadata, update_user_role, get_user_by_id, count_admins,
+from .models import (get_items, get_item, get_item_labels, get_user_by_email, create_user, get_users,
+                     get_open_assessments, get_open_assessment, open_assessment, record_decision,
+                     get_all_requests, get_assessment_comments, add_assessment_comment,
+                     get_decision_history, get_labels, update_cultural_metadata, update_user_role,
                      create_access_request, has_open_request, get_requests_by_user,
                      search_items, get_item_types, get_cultural_groups,
                      create_item, update_item, delete_item, get_item_delete_summary)
@@ -74,10 +74,10 @@ def register():
         password = form.password.data
 
         user = get_user_by_email(email)
-    
+
         if user is not None:
             error = 'This email is already register'
-        else: 
+        else:
             password_hash = generate_password_hash(password)
 
             create_user(full_name, email, password_hash)
@@ -103,6 +103,7 @@ def user_administration():
     return render_template('userAdministrationPage.html', forms=forms, users=users)
 
 
+# Handle Admin requests to change a user's role
 @bp.route('/role/<int:user_id>/', methods=['POST'])
 @login_required
 @role_required('Admin')
@@ -110,18 +111,18 @@ def role(user_id):
     form = UserAdministrationForm()
 
     if form.validate_on_submit():
-        user = get_user_by_id(user_id)
-        if user is None:
-            abort(404)
         new_role = form.role.data
-        current_role = user['role']
-        total = count_admins()
+        result = update_user_role(user_id, new_role, session['userId'])
 
-        if current_role == "Admin" and new_role != "Admin" and total == 1:
+        if result == 'forbidden':
+            abort(403)
+
+        if result == 'not_found':
+            abort(404)
+
+        if result == 'last_admin':
             flash('Cannot remove the last administrator.', 'warning')
             return redirect(url_for('main.user_administration'))
-     
-        update_user_role(user_id, new_role)
 
         flash('Role updated successfully.', 'success')
         return redirect(url_for('main.user_administration'))
@@ -198,7 +199,7 @@ def item_details(item_id):
 
         item_requests = [
             access_request for access_request in user_requests
-            if access_request['itemId'] == item_id              
+            if access_request['itemId'] == item_id
         ]
 
         if item_requests:
@@ -210,7 +211,7 @@ def item_details(item_id):
             )
 
     # Public Users can request access to Restricted items and items Under Review
-    can_request_access = (session.get('role') == 'Public User' 
+    can_request_access = (session.get('role') == 'Public User'
                           and item['accessLevel'] in ('Restricted', 'Under Review'))
 
     form = AccessRequestForm() if can_request_access else None
