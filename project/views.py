@@ -1,25 +1,20 @@
 # Purpose: Application routing and request handling
 # Connects user requests, database operations, forms and HTML templates
 
-from flask import Blueprint, render_template, request, session, abort, redirect, url_for
+from flask import Blueprint, render_template, request, session, abort, redirect, url_for, flash, send_from_directory, current_app
 from werkzeug.security import check_password_hash, generate_password_hash
-from .models import get_items, get_item, get_item_labels, get_user_by_email, create_user, get_users
-from .forms import LoginForm, LogoutForm, RegisterForm, UserAdministrationForm
-from .wrappers import login_required
+from pathlib import Path
+from .models import (get_items, get_item, get_item_labels, get_user_by_email, create_user, get_users, 
+                     get_open_assessments, get_open_assessment, open_assessment, record_decision, 
+                     get_all_requests, get_assessment_comments, add_assessment_comment, get_decision_history, get_labels, 
+                     update_cultural_metadata, update_user_role, get_user_by_id, count_admins,
+                     create_access_request, has_open_request)
+from .forms import (LoginForm, LogoutForm, RegisterForm, UserAdministrationForm, DecisionForm, 
+                    StartReviewForm, CommentForm, MetadataForm, AccessRequestForm)
+from .wrappers import login_required, role_required
 
-from flask import flash
-from .models import (get_open_assessments, get_open_assessment, open_assessment,
-                     record_decision, get_all_requests)
-from .forms import DecisionForm, StartReviewForm
-from .wrappers import role_required
-
-# Step 15: who may use Item Assessment (User Permissions sheet)
 ASSESSMENT_ROLES = ('Admin', 'Community Reviewer', 'Library Staff')
 DECISION_ROLES = ('Admin', 'Community Reviewer')
-
-# Step 15 part B
-from .models import get_assessment_comments, add_assessment_comment, get_decision_history, get_labels, update_cultural_metadata, update_user_role, get_user_by_id, count_admins
-from .forms import CommentForm, MetadataForm
 COMMENT_ROLES = ('Admin', 'Community Reviewer', 'Library Staff')
 METADATA_ROLES = ('Admin', 'Community Reviewer')
 
@@ -133,20 +128,94 @@ def home():
     return render_template('landingPage.html', items=public_items)
 
 
-@bp.route('/item-details/<int:item_id>/')
+# Retrieve and display item details based on the user's access permissions
+@bp.route('/item-details/<int:item_id>/', methods=['GET', 'POST'])
 @login_required
 def item_details(item_id):
     item = get_item(item_id)
 
-    if item is None or item['accessLevel'] != 'Public':
+    if item is None:
         abort(404)
 
-    labels = get_item_labels(item_id)
- 
-    return render_template('itemDetailsPage.html', item=item, labels=labels)
+    can_view_full = (item['accessLevel'] == 'Public' or session.get('role') 
+                     in ('Admin', 'Library Staff'))
+
+    if can_view_full:
+        labels = get_item_labels(item_id)
+    else:
+        # Only pass non-sensitive information to the template for users without full access
+        item = {'itemId': item['itemId'],
+                'title': item['title'],
+                'accessLevel': item['accessLevel'],
+                'description': item['description'],}
+        labels = []
+
+    # Public Users can request access to Restricted items and items Under Review
+    can_request_access = (session.get('role') == 'Public User' 
+                          and item['accessLevel'] in ('Restricted', 'Under Review'))
+
+    form = AccessRequestForm() if can_request_access else None
+
+    # Validate and process access requests submitted by authorised users
+    if request.method == 'POST':
+        if not can_request_access:
+            abort(403)
+
+        if form.validate_on_submit():
+            user_id = session['userId']
+
+            if has_open_request(user_id, item_id):
+                flash('You already have a pending request for this item.', 'warning')
+
+            else:
+                create_access_request(
+                    item_id=item_id,
+                    user_id=user_id,
+                    purpose=form.purpose.data,
+                    contact_phone=form.contact_phone.data,
+                    preferred_date=form.preferred_date.data
+                )
+
+                flash('Your access request has been submitted successfully.', 'success')
+
+            return redirect(url_for('main.item_details', item_id=item_id))
+
+    return render_template('itemDetailsPage.html', item=item, labels=labels,
+                           can_view_full=can_view_full, can_request_access=can_request_access,
+                           form=form)
 
 
-# ---------------------------------------------------------------- step 15: item assessment
+# Retrieve collection images based on the user
+@bp.route('/item-image/<int:item_id>/')
+@login_required
+def item_image(item_id):
+    item = get_item(item_id)
+    if item is None:
+        abort(404)
+
+    can_view_image = (
+        item['accessLevel'] == 'Public'
+        or session.get('role') in ('Admin', 'Library Staff', 'Community Reviewer')
+    )
+
+    if not can_view_image:
+        abort(403)
+
+    if not item['imageFile']:
+        abort(404)
+
+    image_directory = Path(current_app.static_folder) / 'img'
+
+    response = send_from_directory(
+        image_directory,
+        item['imageFile']
+    )
+
+    # Prevent browser from caching collection images
+
+    response.headers['Cache-Control'] = 'private, no-store'
+
+    return response
 
 # Review queue: items under review (oldest first) and all other items
 @bp.route('/item-assessment/')

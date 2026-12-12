@@ -48,7 +48,7 @@
     
         <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
             <img class="card-img-top"
-                src="{{ url_for('static', filename='img/' ~ item.imageFile) }}"
+                src="{{ url_for('main.item_image', item_id=item.itemId) }}"
                 alt="{{ item.title }}">
                 
             <div class="card-body">

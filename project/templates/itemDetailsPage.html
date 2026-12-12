@@ -21,9 +21,11 @@
 <h1>{{ item.title }}</h1>
 
 <hr>
+{# Display the full item details or a limited view based on access permissions #}
+{% if can_view_full %}
 <div class="row">
     <div class="col-md-6">
-        <img src="{{ url_for('static', filename='img/' ~ item.imageFile) }}"
+        <img src="{{ url_for('main.item_image', item_id=item.itemId) }}"
         class="mg-fluid" alt="{{ item.title }}"
         width="40%" height="40%">
     </div>
@@ -72,32 +74,71 @@
 
     </div>
 </div>
-<hr>
-<div>
-    <h3>Request to View:</h3>
-    <form action="#" method="post">
-        <div class="row">
-            <div class="mb-3 col-md-6">
-                <input type="text" class="form-control" id="researcherName" placeholder="Name">
-            </div>
-            <div class="mb-3 col-md-6">
-                <input type="email" class="form-control" id="researcherEmail" placeholder="Email Address">
-            </div>
-        </div>
-        <div class="mb-3">
-            <input type="text" class="form-control" id="itemRequested" placeholder="Item Name">
-        </div>
-        <div class="mb-3">
-            <label for="preferredDate">Viewing Date</label>
-            <input type="date" class="form-control" id="preferredDate" name="preferredDate">
 
+{% else %}
+    <div class="row">
+        <div class="col-md-6">
+            <div class="border rounded p-4 text-center">
+                <h5>Restricted content</h5>
+                <p>Access to this item is restricted    </p>
+            </div>
         </div>
+    
+        <div class="col-md-6">
+            <dl>
+                <dt>Description:</dt>
+                <dd>{{ item.description }}</dd>
+
+                <dt>Access level:</dt>
+                <dd>{{ item.accessLevel }}</dd>
+            </dl>
+        </div>
+    </div>
+{% endif %}
+
+{# Display the access request form where applicable #}
+{% if can_request_access %}
+
+    <hr>
+
+    <h3>Request to View</h3>
+
+    <p>Requester: {{ session.get('fullName') }}</p>
+    <p>Request item: {{ item.title }}</p>
+
+    <form method="POST">
+        {{ form.hidden_tag() }}
+
         <div class="mb-3">
-            <textarea class="form-control" id="purpose" name="purpose" rows="3"
-                placeholder="Additional Messages"></textarea>
+            {{ form.purpose.label(class="form-label") }}
+            {{ form.purpose(class="form-control", rows=3) }}
+
+            {% for error in form.purpose.errors %}
+                <div class="text-danger">{{ error }}</div>
+            
+            {% endfor %}
         </div>
-        <button type="submit" class="btn btn-outline-dark">Submit</button>
+
+        <div class="mb-3">
+            {{ form.contact_phone.label(class="form-label") }}
+            {{ form.contact_phone(class="form-control") }}
+
+            {% for error in form.contact_phone.errors %}
+                <div class="text-danger">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="mb-3">
+            {{ form.preferred_date.label(class="form-label") }}
+            {{ form.preferred_date(class="form-control") }}
+
+            {% for error in form.preferred_date.errors %}
+                <div class="text-danger">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        {{ form.submit(class="btn btn-outine-dark") }}
     </form>
-</div>
+{% endif %}
 
 {% endblock %}
