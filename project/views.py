@@ -4,20 +4,25 @@
 from flask import Blueprint, render_template, request, session, abort, redirect, url_for, flash, send_from_directory, current_app
 from werkzeug.security import check_password_hash, generate_password_hash
 from pathlib import Path
+from uuid import uuid4
 from .models import (get_items, get_item, get_item_labels, get_user_by_email, create_user, get_users,
                      get_open_assessments, get_open_assessment, open_assessment, record_decision,
                      get_all_requests, get_assessment_comments, add_assessment_comment,
                      get_decision_history, get_labels, update_cultural_metadata, update_user_role,
                      create_access_request, has_open_request, get_requests_by_user,
-                     search_items, get_item_types, get_cultural_groups)
+                     search_items, get_item_types, get_cultural_groups,
+                     create_item, update_item, delete_item, get_item_delete_summary)
 from .forms import (LoginForm, LogoutForm, RegisterForm, UserAdministrationForm, DecisionForm,
-                    StartReviewForm, CommentForm, MetadataForm, AccessRequestForm, SearchForm)
+                    StartReviewForm, CommentForm, MetadataForm, AccessRequestForm, SearchForm,
+                    ItemForm, DeleteItemForm)
 from .wrappers import login_required, role_required
 
 ASSESSMENT_ROLES = ('Admin', 'Community Reviewer', 'Library Staff')
 DECISION_ROLES = ('Admin', 'Community Reviewer')
 COMMENT_ROLES = ('Admin', 'Community Reviewer', 'Library Staff')
 METADATA_ROLES = ('Admin', 'Community Reviewer')
+ITEM_EDIT_ROLES = ('Admin', 'Library Staff')      # add and edit items (step 23)
+ITEM_DELETE_ROLES = ('Admin',)                     # delete items (step 23)
 
 # Who may see what (one rule used by the catalogue, item details and images).
 # Everyone sees Public items in full. For Restricted and Under Review items,
@@ -266,6 +271,140 @@ def item_image(item_id):
     response.headers['Cache-Control'] = 'private, no-store'
 
     return response
+
+# ------------------------------------------------------------- step 23: add, edit and delete items
+
+# Uploaded images are saved with a random name in static/img, which is
+# protected: they are only served through item_image after a permission check.
+def image_folder():
+    return Path(current_app.static_folder) / 'img'
+
+
+def save_uploaded_image(file):
+    extension = file.filename.rsplit('.', 1)[-1].lower()
+    if extension == 'jpeg':
+        extension = 'jpg'
+    filename = 'item-%s.%s' % (uuid4().hex[:12], extension)
+    file.save(image_folder() / filename)
+    return filename
+
+
+# Removes an image uploaded through the portal. The sample images
+# (record-01.svg ...) are never removed, so database.sql can be re-run.
+def remove_uploaded_image(filename):
+    if filename and filename.startswith('item-'):
+        (image_folder() / filename).unlink(missing_ok=True)
+
+
+def blank_to_none(value):
+    value = (value or '').strip()
+    return value or None
+
+
+# The Item columns from a submitted ItemForm
+def item_from_form(form):
+    return {'title': form.title.data.strip(),
+            'description': form.description.data.strip(),
+            'itemType': form.item_type.data,
+            'creator': blank_to_none(form.creator.data),
+            'creationDate': blank_to_none(form.creation_date.data),
+            'provenance': blank_to_none(form.provenance.data),
+            'culturalGroup': form.cultural_group.data.strip(),
+            'culturalNotes': blank_to_none(form.cultural_notes.data),
+            'accessConditions': blank_to_none(form.access_conditions.data)}
+
+
+# Admin and Library Staff add an item. It starts Under Review (a review is
+# opened in the same transaction), so only a decision can make it Public.
+@bp.route('/items/new/', methods=['GET', 'POST'])
+@login_required
+@role_required(*ITEM_EDIT_ROLES)
+def add_item():
+    form = ItemForm()
+    form.labels.choices = label_choices()
+    if form.validate_on_submit():
+        item = item_from_form(form)
+        if form.image.data:
+            item['imageFile'] = save_uploaded_image(form.image.data)
+        try:
+            item_id = create_item(item, form.labels.data)
+        except Exception:
+            remove_uploaded_image(item.get('imageFile'))
+            raise
+        flash('Item added. It is Under Review until a decision is recorded on the Item Assessment page.',
+              'success')
+        return redirect(url_for('main.item_details', item_id=item_id))
+    status = 400 if form.is_submitted() else 200
+    return render_template('itemForm.html', form=form, item=None, heading='Add an item'), status
+
+
+# Admin and Library Staff edit an item. The access level is not on the form
+# and update_item never changes it. If the item has an open review, the
+# edit is noted in the review discussion so reviewers can see it.
+@bp.route('/items/<int:item_id>/edit/', methods=['GET', 'POST'])
+@login_required
+@role_required(*ITEM_EDIT_ROLES)
+def edit_item(item_id):
+    item = get_item(item_id)
+    if item is None:
+        abort(404)
+    if request.method == 'GET':
+        form = ItemForm(data={
+            'title': item['title'], 'description': item['description'],
+            'item_type': item['itemType'], 'creator': item['creator'],
+            'creation_date': item['creationDate'], 'provenance': item['provenance'],
+            'cultural_group': item['culturalGroup'], 'cultural_notes': item['culturalNotes'],
+            'access_conditions': item['accessConditions'],
+            'labels': [label['labelId'] for label in get_item_labels(item_id)]})
+    else:
+        form = ItemForm()
+    form.labels.choices = label_choices()
+    if item['itemType'] not in [value for value, label in form.item_type.choices]:
+        form.item_type.choices.append((item['itemType'], item['itemType']))
+
+    if form.validate_on_submit():
+        changes = item_from_form(form)
+        old_image = None
+        if form.image.data:
+            changes['imageFile'] = save_uploaded_image(form.image.data)
+            old_image = item['imageFile']
+        update_item(item_id, changes, form.labels.data)
+        remove_uploaded_image(old_image)
+        review = get_open_assessment(item_id)
+        if review:
+            add_assessment_comment(review['assessmentId'], session['userId'], session.get('role'),
+                                   'Updated the item details.')
+        flash('Item details saved. The access level has not changed.', 'success')
+        return redirect(url_for('main.item_details', item_id=item_id))
+    status = 400 if form.is_submitted() else 200
+    return render_template('itemForm.html', form=form, item=item, heading='Edit item'), status
+
+
+# Admin deletes an item after confirming. The page lists what else is
+# removed; items with waiting access requests cannot be deleted.
+@bp.route('/items/<int:item_id>/delete/', methods=['GET', 'POST'])
+@login_required
+@role_required(*ITEM_DELETE_ROLES)
+def remove_item(item_id):
+    item = get_item(item_id)
+    if item is None:
+        abort(404)
+    form = DeleteItemForm()
+    if form.validate_on_submit():
+        try:
+            deleted = delete_item(item_id)
+        except ValueError as error:
+            flash(str(error), 'warning')
+            return redirect(url_for('main.remove_item', item_id=item_id))
+        if not deleted:
+            abort(404)
+        remove_uploaded_image(item['imageFile'])
+        flash('"%s" has been deleted.' % item['title'], 'success')
+        return redirect(url_for('main.home'))
+    status = 400 if form.is_submitted() else 200
+    return render_template('itemDelete.html', item=item, form=form,
+                           summary=get_item_delete_summary(item_id)), status
+
 
 # Review queue: items under review (oldest first) and all other items
 @bp.route('/item-assessment/')

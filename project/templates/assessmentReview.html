@@ -10,6 +10,9 @@
 
 <p><a href="{{ url_for('main.item_assessment') }}">Item Assessment</a> / {{ item.title }}</p>
 <h1>{{ item.title }}</h1>
+{% if session.get('role') in ['Admin', 'Library Staff'] %}
+<p><a href="{{ url_for('main.edit_item', item_id=item.itemId) }}" class="btn btn-outline-dark btn-sm">Edit item details</a></p>
+{% endif %}
 <p>
     <span class="badge text-bg-secondary">{{ item.accessLevel }}</span>
     {% if assessment %}
@@ -236,7 +239,7 @@
 {% endif %}
 
 {% if can_edit_metadata %}
-<h2 class="h4 mt-5">Cultural metadata</h2>
+<h2 class="h4 mt-5" id="cultural-metadata">Cultural metadata</h2>
 <p>Community Reviewers and Admin can update the cultural information. Other fields and the access level do not change here.</p>
 <form method="POST" action="{{ url_for('main.update_metadata', item_id=item.itemId) }}" novalidate>
     {{ metadata_form.hidden_tag() }}

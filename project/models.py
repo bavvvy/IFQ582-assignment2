@@ -248,9 +248,11 @@ def set_item_labels(cursor, item_id, label_ids):
 # Adds a new item. item is a dictionary with the Item columns
 # (title, description, itemType, creator, creationDate, provenance,
 # culturalGroup, culturalNotes, accessConditions, imageFile).
-# New items start as Restricted until a decision is made.
+# New items are saved as Restricted and, with open_review=True (step 23),
+# a review is opened in the same transaction, so the item is Under Review
+# until a Community Reviewer or Admin records a decision.
 # Returns the new itemId.
-def create_item(item, label_ids=None):
+def create_item(item, label_ids=None, open_review=True):
     cursor = database.connection.cursor()
     try:
         cursor.execute("""
@@ -263,6 +265,8 @@ def create_item(item, label_ids=None):
               item.get('imageFile')))
         item_id = cursor.lastrowid
         set_item_labels(cursor, item_id, label_ids)
+        if open_review:
+            open_assessment_with_cursor(cursor, item_id)
         database.connection.commit()
         return item_id
     except Exception:
@@ -297,13 +301,57 @@ def update_item(item_id, item, label_ids=None):
         cursor.close()
 
 
+# What else is removed if an item is deleted (shown on the delete page)
+def get_item_delete_summary(item_id):
+    cursor = database.connection.cursor()
+    cursor.execute("""
+    SELECT
+      (SELECT COUNT(*) FROM AccessRequest
+        WHERE itemId = %s AND status = 'Submitted') AS waitingRequests,
+      (SELECT COUNT(*) FROM AccessRequest WHERE itemId = %s) AS requests,
+      (SELECT COUNT(*) FROM Assessment WHERE itemId = %s) AS reviews,
+      (SELECT COUNT(*) FROM AssessmentComment
+        JOIN Assessment ON Assessment.assessmentId = AssessmentComment.assessmentId
+        WHERE Assessment.itemId = %s) AS comments,
+      (SELECT COUNT(*) FROM AccessDecision
+        JOIN Assessment ON Assessment.assessmentId = AccessDecision.assessmentId
+        WHERE Assessment.itemId = %s) AS decisions,
+      (SELECT COUNT(*) FROM ItemLabel WHERE itemId = %s) AS labels
+    """, (item_id,) * 6)
+    summary = cursor.fetchone()
+    cursor.close()
+    return summary
+
+
 # Deletes an item. Its labels, assessments, comments, decisions and
 # requests are removed too (ON DELETE CASCADE in database.sql).
+# Deletion guard (step 23): an item with waiting access requests is not
+# deleted (ValueError), so no requester is left without an answer.
+# The check and the delete run in one transaction; FOR UPDATE stops a new
+# request being saved in between. Returns True if the item was deleted,
+# False if it did not exist.
 def delete_item(item_id):
     cursor = database.connection.cursor()
-    cursor.execute("DELETE FROM Item WHERE itemId = %s", (item_id,))
-    database.connection.commit()
-    cursor.close()
+    try:
+        cursor.execute("""
+        SELECT COUNT(*) AS waiting FROM AccessRequest
+        WHERE itemId = %s AND status = 'Submitted'
+        FOR UPDATE
+        """, (item_id,))
+        waiting = cursor.fetchone()['waiting']
+        if waiting:
+            raise ValueError('This item has %d waiting access request%s. Record a decision on its '
+                             'review first, so the requesters get an answer, then delete it.'
+                             % (waiting, '' if waiting == 1 else 's'))
+        cursor.execute("DELETE FROM Item WHERE itemId = %s", (item_id,))
+        deleted = cursor.rowcount == 1
+        database.connection.commit()
+        return deleted
+    except Exception:
+        database.connection.rollback()
+        raise
+    finally:
+        cursor.close()
 
 
 # ------------------------------------------------------------- access requests

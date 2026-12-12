@@ -20,6 +20,21 @@
 
 <h1>{{ item.title }}</h1>
 
+{# Item actions by role (step 23) #}
+{% if session.get('role') in ['Admin', 'Library Staff', 'Community Reviewer'] %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+    {% if session.get('role') in ['Admin', 'Library Staff'] %}
+        <a href="{{ url_for('main.edit_item', item_id=item.itemId) }}" class="btn btn-outline-dark btn-sm">Edit item</a>
+    {% endif %}
+    {% if session.get('role') == 'Community Reviewer' %}
+        <a href="{{ url_for('main.assessment_review', item_id=item.itemId) }}#cultural-metadata" class="btn btn-outline-dark btn-sm">Edit cultural metadata</a>
+    {% endif %}
+    {% if session.get('role') == 'Admin' %}
+        <a href="{{ url_for('main.remove_item', item_id=item.itemId) }}" class="btn btn-outline-danger btn-sm">Delete item</a>
+    {% endif %}
+</div>
+{% endif %}
+
 <hr>
 {# Display the full item details or a limited view based on access permissions #}
 {% if can_view_full %}

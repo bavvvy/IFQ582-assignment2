@@ -1,0 +1,92 @@
+{# Purpose: Add or edit a collection item (step 23, Mahmud).
+   Admin and Library Staff only. The access level is shown but cannot be
+   changed here: only a review decision changes it. #}
+
+{% extends 'base.html' %}
+{% block title %}{{ heading }} | Indigenous Collections Portal{% endblock %}
+
+{% macro field_row(field, rows=None) %}
+    <div class="mb-3">
+        {{ field.label(class="form-label") }}
+        {% if rows %}
+            {{ field(class="form-control" + (" is-invalid" if field.errors else ""), rows=rows) }}
+        {% else %}
+            {{ field(class="form-control" + (" is-invalid" if field.errors else "")) }}
+        {% endif %}
+        {% for error in field.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{% block content %}
+
+{% if item %}
+<p><a href="{{ url_for('main.item_details', item_id=item.itemId) }}">{{ item.title }}</a> / Edit</p>
+{% endif %}
+<h1>{{ heading }}</h1>
+
+{% if item %}
+    <p>Access level: <strong>{{ item.accessLevel }}</strong>. It changes only when a review decision is
+       recorded on the <a href="{{ url_for('main.assessment_review', item_id=item.itemId) }}">Item Assessment</a> page.</p>
+{% else %}
+    <p>A new item starts <strong>Under Review</strong>. Public Users see only its title, description and status
+       until a Community Reviewer or Admin records a decision on the Item Assessment page.</p>
+{% endif %}
+
+{% if form.errors %}
+    <div class="alert alert-danger">Please correct the highlighted fields.</div>
+{% endif %}
+
+<form method="POST" enctype="multipart/form-data" novalidate>
+    {{ form.hidden_tag() }}
+
+    <h2 class="h5 mt-4">Description</h2>
+    {{ field_row(form.title) }}
+    {{ field_row(form.description, rows=3) }}
+    <div class="mb-3">
+        {{ form.item_type.label(class="form-label") }}
+        {{ form.item_type(class="form-select" + (" is-invalid" if form.item_type.errors else "")) }}
+        {% for error in form.item_type.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+        {% endfor %}
+    </div>
+
+    <h2 class="h5 mt-4">Collection information</h2>
+    {{ field_row(form.creator) }}
+    {{ field_row(form.creation_date) }}
+    {{ field_row(form.provenance) }}
+
+    <h2 class="h5 mt-4">Cultural information</h2>
+    {{ field_row(form.cultural_group) }}
+    {{ field_row(form.cultural_notes, rows=3) }}
+    {{ field_row(form.access_conditions) }}
+    <div class="mb-3">
+        {{ form.labels.label(class="form-label") }}
+        {{ form.labels(class="form-select", size=5) }}
+        <div class="form-text">Hold Ctrl to choose more than one.</div>
+        {% for error in form.labels.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+        {% endfor %}
+    </div>
+
+    <h2 class="h5 mt-4">Image</h2>
+    {% if item and item.imageFile %}
+        <p><img src="{{ url_for('main.item_image', item_id=item.itemId) }}" alt="{{ item.title }}"
+                class="border" style="max-width: 200px;"></p>
+        <p class="form-text">Choose a new file only if you want to replace this image.</p>
+    {% endif %}
+    <div class="mb-3">
+        {{ form.image.label(class="form-label") }}
+        {{ form.image(class="form-control" + (" is-invalid" if form.image.errors else ""), accept=".png,.jpg,.jpeg") }}
+        {% for error in form.image.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+        {% endfor %}
+    </div>
+
+    {{ form.submit(class="btn btn-dark") }}
+    <a href="{{ url_for('main.item_details', item_id=item.itemId) if item else url_for('main.home') }}"
+       class="btn btn-outline-secondary">Cancel</a>
+</form>
+
+{% endblock %}

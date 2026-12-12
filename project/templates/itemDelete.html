@@ -1,0 +1,46 @@
+{# Purpose: Confirm deleting a collection item (step 23, Mahmud). Admin only.
+   Shows what else is removed, and blocks deletion while access requests are waiting. #}
+
+{% extends 'base.html' %}
+{% block title %}Delete item | Indigenous Collections Portal{% endblock %}
+
+{% block content %}
+
+<p><a href="{{ url_for('main.item_details', item_id=item.itemId) }}">{{ item.title }}</a> / Delete</p>
+<h1>Delete item</h1>
+
+<p>You are about to delete <strong>{{ item.title }}</strong> ({{ item.itemType }}, {{ item.accessLevel }}).</p>
+
+{% if summary.waitingRequests %}
+    <div class="alert alert-warning">
+        This item has {{ summary.waitingRequests }} waiting access request{{ '' if summary.waitingRequests == 1 else 's' }},
+        so it cannot be deleted yet. Record a decision on its
+        <a href="{{ url_for('main.assessment_review', item_id=item.itemId) }}">review</a> first,
+        so the requesters get an answer.
+    </div>
+    <a href="{{ url_for('main.item_details', item_id=item.itemId) }}" class="btn btn-outline-secondary">Back to the item</a>
+{% else %}
+    <p>This also permanently deletes:</p>
+    <ul>
+        <li>{{ summary.requests }} access request{{ '' if summary.requests == 1 else 's' }}</li>
+        <li>{{ summary.reviews }} review{{ '' if summary.reviews == 1 else 's' }}, with
+            {{ summary.comments }} comment{{ '' if summary.comments == 1 else 's' }} and
+            {{ summary.decisions }} decision{{ '' if summary.decisions == 1 else 's' }}</li>
+        <li>{{ summary.labels }} Traditional Knowledge label link{{ '' if summary.labels == 1 else 's' }}</li>
+    </ul>
+
+    <form method="POST" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="form-check mb-3">
+            {{ form.confirm(class="form-check-input" + (" is-invalid" if form.confirm.errors else "")) }}
+            {{ form.confirm.label(class="form-check-label") }}
+            {% for error in form.confirm.errors %}
+                <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+        </div>
+        {{ form.submit(class="btn btn-danger") }}
+        <a href="{{ url_for('main.item_details', item_id=item.itemId) }}" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+{% endif %}
+
+{% endblock %}
