@@ -21,7 +21,7 @@ def get_item(item_id):
 # Item labels are joined to the Item table through the ItemLabel table, so we need to join all three tables to get the labels for a given item
 def get_item_labels(item_id):
     cursor = database.connection.cursor()
-    cursor.execute(""" 
+    cursor.execute("""
     SELECT CulturalLabel.labelId, CulturalLabel.labelName, CulturalLabel.labelDescription
     FROM CulturalLabel
     JOIN ItemLabel
@@ -109,23 +109,59 @@ def get_users():
     return users
 
 
-# Admin page: change a user's role (must be one of ROLES)
-def update_user_role(user_id, role):
+# Update a user's role while ensuring at least one admin remains
+def update_user_role(user_id, role, requesting_user_id):
     if role not in ROLES:
         raise ValueError('Unknown role: ' + str(role))
-    cursor = database.connection.cursor()
-    cursor.execute("UPDATE AppUser SET role = %s WHERE userId = %s", (role, user_id))
-    database.connection.commit()
-    cursor.close()
 
+    connection = database.connection
+    cursor = connection.cursor()
 
-# Used to stop the last Admin removing their own Admin role
-def count_admins():
-    cursor = database.connection.cursor()
-    cursor.execute("SELECT COUNT(*) AS total FROM AppUser WHERE role = 'Admin'")
-    total = cursor.fetchone()['total']
-    cursor.close()
-    return total
+    try:
+        cursor.execute("START TRANSACTION")
+
+        # Lock user records until the role change is completed
+        cursor.execute("""
+            SELECT userId, role
+            FROM AppUser
+            ORDER BY userId
+            FOR UPDATE
+        """)
+
+        users = cursor.fetchall()
+
+        user_roles = {user['userId']: user['role'] for user in users}
+
+        # Confirm the requesting user still has Admin permissions
+        if user_roles.get(requesting_user_id) != 'Admin':
+            connection.rollback()
+            return 'forbidden'
+
+        if user_id not in user_roles:
+            connection.rollback()
+            return 'not_found'
+
+        admin_count = sum(1 for user in users if user['role'] == 'Admin')
+
+        # Prevent removal of the last Admin
+        if user_roles[user_id] == 'Admin' and role != 'Admin' and admin_count == 1:
+            connection.rollback()
+            return 'last_admin'
+
+        cursor.execute(
+            "UPDATE AppUser SET role = %s WHERE userId = %s",
+            (role, user_id)
+        )
+
+        connection.commit()
+        return 'success'
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        cursor.close()
 
 
 # ------------------------------------------------------------- items: search and filter

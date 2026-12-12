@@ -9,39 +9,40 @@ from pathlib import Path
 
 database = MySQL()
 
-# Read local MySQL password from the .env file
-def get_db_password():
+# Read a required configuration value from the local .env file
+def get_config_value(config_key):
     env_path = Path(__file__).resolve().parent.parent / '.env'
 
     for line in env_path.read_text(encoding="utf-8-sig").splitlines():
         key, separator, value = line.partition('=')
-     
-        if separator and key.strip() == 'DB_PASSWORD':
+
+        if separator and key.strip() == config_key and value.strip():
             return value.strip()
-    return None        
+
+    raise ValueError(f"Missing configuration value: {config_key}")
 
 # create a function that creates a web application
 # a web server will run this web application
 def create_app():
     app = Flask(__name__)
     app.debug = False
-    app.secret_key = "SecretKey1234" # TBD need to confirm if session info is necessary
+    app.secret_key = get_config_value('SECRET_KEY')
 
     bootstrap = Bootstrap5(app)
 
     # MySQL configurations
     app.config['MYSQL_USER'] = 'root'
     app.config['MYSQL_DB'] = 'ifq582_assignment2'
-    app.config['MYSQL_PASSWORD'] = get_db_password()
+    app.config['MYSQL_PASSWORD'] = get_config_value("DB_PASSWORD")
     app.config['MYSQL_HOST'] = 'localhost'
     app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
 
     # initialise the database connection
     database.init_app(app)
-   
+
     # importing modules here to avoid circular references, register blueprints of routes
     from . import views
-    
+
     app.register_blueprint(views.bp)
 
     # Prevent direct access to collection images through the static route
@@ -73,7 +74,7 @@ def create_app():
             heading="Access denied",
             message="Sorry, you do not have permission to access this page or resource."
         ), 403
-    
+
     # Handle internal server errors
     @app.errorhandler(500)
     def internal_error(e):
@@ -82,11 +83,11 @@ def create_app():
             heading="Internal server error",
             message="Sorry, but the server encountered an error. Please try again in a few minutes."
         ), 500
-     
+
     from . import session
 
     @app.context_processor
     def inject_logout_form():
         return dict(logout_form=LogoutForm())
-    
+
     return app
