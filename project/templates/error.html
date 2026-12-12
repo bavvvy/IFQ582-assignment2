@@ -1,0 +1,12 @@
+{# Purpose: Shared error page for 403, 404 and 500 error.
+    Displays the relevant heading and message provided by the error handler. #}
+
+{% extends 'base.html' %}
+
+{% block title %}{{ heading }} | Indigenous Collections Portal{% endblock %}
+
+{% block content %}
+    <h1>{{ heading }}</h1>
+    <p>{{ message }}</p>
+    <a href="{{ url_for('main.home')}}" class="btn btn-outline-dark">Back to Home</a>
+{% endblock %}
