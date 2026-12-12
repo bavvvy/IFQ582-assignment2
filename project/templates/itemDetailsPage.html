@@ -96,8 +96,42 @@
     </div>
 {% endif %}
 
+{# Display the status of the user's most recent request #}
+{% if latest_request %}
+    <hr>
+    <h3>Access Request Status</h3>
+
+    {% if pending_request %}
+        <div class="alert alert-warning"
+            <strong>Submitted</strong>
+            <p class="mb-0">
+                Your access request is awaiting.
+            </p>
+        </div>
+    
+    {% elif latest_request.status == 'Approved' %}
+        <div class="alert alert-success">
+            <strong>Approved</strong>
+            <p class="mb-0">
+                Your access request has been approved.
+                Please refer to the current access conditions.
+            </p>
+        </div>
+
+    {% elif latest_request.status == 'Rejected' %}
+        <div class="alert alert-secondary">
+            <strong>Rejected</strong>
+            <p class="mb-0">
+                Following review, access to this item has not been granted.
+                Please contact the library if you require further guidance.
+            </p>
+        </div>
+    {% endif %}
+{% endif %}
+    
+
 {# Display the access request form where applicable #}
-{% if can_request_access %}
+{% if can_request_access and not pending_request %}
 
     <hr>
 
