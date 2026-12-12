@@ -135,7 +135,8 @@ class DeleteItemForm(FlaskForm):
 # Capture and validate information submitted by a user requesting access to an item
 class AccessRequestForm(FlaskForm):
     purpose = TextAreaField('Purpose of request', validators=[DataRequired(), Length(max=1000)])
-    contact_phone = StringField('Contact phone', validators=[Optional(), Length(max=30)])
+    # Task 28: max 20 to match AccessRequest.contactPhone VARCHAR(20) in database.sql
+    contact_phone = StringField('Contact phone', validators=[Optional(), Length(max=20, message='Use 20 characters or fewer.')])
     preferred_date = DateField('Preferred viewing date', validators=[Optional()])
     submit = SubmitField('Submit request')
 
