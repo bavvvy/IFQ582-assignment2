@@ -55,20 +55,33 @@ def create_app():
 
             if requested_file.is_relative_to(image_directory):
                 abort(403)
-    
-    @app.errorhandler(404)
-    # inbuilt error handler for 404 errors, returns a custom 404 page
-    def not_found(e):
-        return render_template("404.html"), 404
 
+    # Handle requests for pages or resources that do not exist
+    @app.errorhandler(404)
+    def not_found(e):
+        return render_template(
+            "error.html",
+            heading="Page not found",
+            message="Sorry, but we cannot find the page you are looking for."
+        ), 404
+
+    # Handle requests for pages or resources the user is not permitted to access
     @app.errorhandler(403)
-    # signed-in users without the right role (role_required) get a custom 403 page
     def forbidden(e):
-        return render_template("403.html"), 403
+        return render_template(
+            "error.html",
+            heading="Access denied",
+            message="Sorry, you do not have permission to access this page or resource."
+        ), 403
     
+    # Handle internal server errors
     @app.errorhandler(500)
     def internal_error(e):
-        return render_template("500.html"), 500
+        return render_template(
+            "error.html",
+            heading="Internal server error",
+            message="Sorry, but the server encountered an error. Please try again in a few minutes."
+        ), 500
      
     from . import session
 

@@ -61,21 +61,3 @@ The database is pre-populated with example users representing each of the four r
 All sample accounts currently use the following demonstration password:
 
     Portal2026!
-
-6. CURRENT DEVELOPMENT STATUS
-
-As at 7 December 2026, the following foundational functionality is operational:
-
-- Flask application initialisation and MySQL connectivity.
-- Shared HTML templates, navigation and CSS.
-- Dynamic retrieval and display of public collection items.
-- Item details and associated cultural labels.
-- User login, logout and session-based authentication.
-- Redirects to the login page for unauthenticated users.
-- Custom 404 and 500 error pages.
-
-User registration, role-based authorisation, search and filtering, item management, access requests and assessment workflows remain under development.
-
-The team planning and requirements documents are maintained separately in the shared Google Drive folder.
-
-This README will be updated as development progresses.
