@@ -213,5 +213,7 @@ INSERT INTO AccessRequest (requestId, itemId, userId, assessmentId, contactPhone
     (2, 4, 8, 5, NULL, 'Community history project for a local school', '2027-02-15', '2026-10-28 18:45:00', 'Submitted'),
     (3, 3, 9, 3, '0400 000 003', 'Compare the audio with a published article', NULL, '2026-03-10 08:30:00', 'Rejected'),
     (4, 9, 7, 8, '0400 000 001', 'Research on oral storytelling for a thesis chapter', '2027-01-20', '2026-11-12 20:15:00', 'Submitted'),
-    (5, 4, 9, 5, '0400 000 003', 'Family history research about the mission station', NULL, '2026-11-01 09:05:00', 'Submitted');
+    (5, 4, 9, 5, '0400 000 003', 'Family history research about the mission station', NULL, '2026-11-01 09:05:00', 'Submitted'),
+    -- Task 28: one answered Approved request, so the requester's Approved feedback can be shown
+    (6, 7, 8, 6, NULL, 'Teaching resource about coastal fish traps for a TAFE class', '2026-04-28', '2026-04-08 10:00:00', 'Approved');
 
