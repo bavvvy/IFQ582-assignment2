@@ -131,21 +131,29 @@ def count_admins():
 # ------------------------------------------------------------- items: search and filter
 
 # Search and filter the collection. Every argument is optional; leave it
-# as None or '' to skip that filter. The keyword is matched against the
-# title, description, creator and cultural group.
-def search_items(keyword=None, item_type=None, cultural_group=None, access_level=None):
+# as None or '' to skip that filter. Filters are combined with AND.
+# The keyword is matched against the title, description, creator and
+# cultural group.
+# full_access=False is for users who see only the title, description and
+# status of items that are not Public (step 20, HOME-01). For those items
+# the hidden fields (creator, cultural group, item type) are not searched,
+# so a search cannot reveal what the item details page hides.
+def search_items(keyword=None, item_type=None, cultural_group=None, access_level=None,
+                 full_access=True):
     sql = "SELECT * FROM Item WHERE 1 = 1"
     values = []
+    public_only = "" if full_access else "accessLevel = 'Public' AND "
 
-    if keyword:
+    if keyword and keyword.strip():
         like = '%' + keyword.strip() + '%'
-        sql += " AND (title LIKE %s OR description LIKE %s OR creator LIKE %s OR culturalGroup LIKE %s)"
+        sql += (" AND (title LIKE %s OR description LIKE %s"
+                " OR (" + public_only + "(creator LIKE %s OR culturalGroup LIKE %s)))")
         values += [like, like, like, like]
     if item_type:
-        sql += " AND itemType = %s"
+        sql += " AND " + public_only + "itemType = %s"
         values.append(item_type)
     if cultural_group:
-        sql += " AND culturalGroup = %s"
+        sql += " AND " + public_only + "culturalGroup = %s"
         values.append(cultural_group)
     if access_level:
         sql += " AND accessLevel = %s"
@@ -160,19 +168,23 @@ def search_items(keyword=None, item_type=None, cultural_group=None, access_level
     return items
 
 
-# Options for the item type drop-down on the search page
-def get_item_types():
+# Options for the item type drop-down on the search page.
+# public_only=True lists only the types of Public items (see search_items).
+def get_item_types(public_only=False):
+    where = " WHERE accessLevel = 'Public'" if public_only else ""
     cursor = database.connection.cursor()
-    cursor.execute("SELECT DISTINCT itemType FROM Item ORDER BY itemType")
+    cursor.execute("SELECT DISTINCT itemType FROM Item" + where + " ORDER BY itemType")
     rows = cursor.fetchall()
     cursor.close()
     return [row['itemType'] for row in rows]
 
 
 # Options for the cultural group drop-down on the search page
-def get_cultural_groups():
+# public_only=True lists only the groups of Public items (see search_items).
+def get_cultural_groups(public_only=False):
+    where = " WHERE accessLevel = 'Public'" if public_only else ""
     cursor = database.connection.cursor()
-    cursor.execute("SELECT DISTINCT culturalGroup FROM Item ORDER BY culturalGroup")
+    cursor.execute("SELECT DISTINCT culturalGroup FROM Item" + where + " ORDER BY culturalGroup")
     rows = cursor.fetchall()
     cursor.close()
     return [row['culturalGroup'] for row in rows]
