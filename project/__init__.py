@@ -1,7 +1,7 @@
 # Purpose: Application initialisation and configuration
 # Configures Flask, database connectivity, Blueprints and shared application functionality
 
-from flask import Flask, render_template, session
+from flask import Flask, render_template, session, request, abort
 from flask_bootstrap import Bootstrap5
 from flask_mysqldb import MySQL
 from .forms import LogoutForm
@@ -43,6 +43,18 @@ def create_app():
     from . import views
     
     app.register_blueprint(views.bp)
+
+    # Prevent direct access to collection images through the static route
+    @app.before_request
+    def protect_collection_images():
+        if request.endpoint == 'static':
+            filename = request.view_args.get('filename', '')
+            static_directory = Path(app.static_folder).resolve()
+            image_directory = (static_directory / 'img').resolve()
+            requested_file = (static_directory / filename).resolve()
+
+            if requested_file.is_relative_to(image_directory):
+                abort(403)
     
     @app.errorhandler(404)
     # inbuilt error handler for 404 errors, returns a custom 404 page

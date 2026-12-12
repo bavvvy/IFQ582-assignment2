@@ -28,7 +28,7 @@ class UserAdministrationForm(FlaskForm):
     submit = SubmitField("Save Changes")
 
 
-# Step 15: Approve or Reject an item's open review (Admin and Community Reviewer)
+# Approve or Reject an item's open review (Admin and Community Reviewer)
 class DecisionForm(FlaskForm):
     decision = RadioField('Decision', choices=[('Approved', 'Approve'), ('Rejected', 'Reject')],
                           validators=[DataRequired(message='Choose Approve or Reject.')])
@@ -44,12 +44,12 @@ class DecisionForm(FlaskForm):
             raise ValidationError('Choose a date in the future.')
 
 
-# Step 15: start a review of an item without an access request
+# Start a review of an item without an access request
 class StartReviewForm(FlaskForm):
     submit = SubmitField('Start a review')
 
 
-# Step 15B: a comment on an item's open review (ASSESS-04)
+# A comment on an item's open review
 class CommentForm(FlaskForm):
     comment_text = TextAreaField('Comment',
                                  validators=[DataRequired(message='Write a comment.'), Length(min=3, max=1000)])
@@ -59,7 +59,7 @@ class CommentForm(FlaskForm):
     submit = SubmitField('Add comment')
 
 
-# Step 15B: cultural metadata that a Community Reviewer may change (ACCESS-07)
+# Cultural metadata that a Community Reviewer may change
 class MetadataForm(FlaskForm):
     cultural_group = StringField('Cultural group',
                                  validators=[DataRequired(message='Enter the cultural group.'), Length(max=100)])
@@ -67,3 +67,15 @@ class MetadataForm(FlaskForm):
     access_conditions = StringField('Access conditions (optional)', validators=[Optional(), Length(max=250)])
     labels = SelectMultipleField('Traditional Knowledge labels', coerce=int)
     submit = SubmitField('Save cultural metadata')
+
+
+# Capture and validate information submitted by a user requesting access to an item
+class AccessRequestForm(FlaskForm):
+    purpose = TextAreaField('Purpose of request', validators=[DataRequired(), Length(max=1000)])
+    contact_phone = StringField('Contact phone', validators=[Optional(), Length(max=30)])
+    preferred_date = DateField('Preferred viewing date', validators=[Optional()])
+    submit = SubmitField('Submit request')
+
+    def validate_preferred_date(self, field):
+        if field.data and field.data < date.today():
+            raise ValidationError(' The preferred viewing date cannot be in the past.')

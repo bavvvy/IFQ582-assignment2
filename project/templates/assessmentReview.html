@@ -30,7 +30,7 @@
 <div class="row">
     <div class="col-md-4 mb-3">
         {% if item.imageFile %}
-            <img src="{{ url_for('static', filename='img/' ~ item.imageFile) }}" class="img-fluid border" alt="{{ item.title }}">
+            <img src="{{ url_for('main.item_image', item_id=item.itemId) }}" class="img-fluid border" alt="{{ item.title }}">
         {% endif %}
     </div>
     <div class="col-md-8">
