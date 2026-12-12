@@ -20,37 +20,49 @@
 
         <div class="d-flex flex-wrap gap-2 mb-3">
 
-            <select class="form-select w-auto" name="itemType" aria-label="Category">
-                <option value="">All categories</option>
-            </select>
+            {{ form.item_type(class="form-select w-auto", **{'aria-label': 'Category'}) }}
+            {{ form.cultural_group(class="form-select w-auto", **{'aria-label': 'Cultural group'}) }}
+            {{ form.access_level(class="form-select w-auto", **{'aria-label': 'Access level'}) }}
 
-            <select class="form-select w-auto" name="culturalGroup" aria-label="Cultural group">
-                <option value="">All cultural groups</option>
-            </select>
-
-            <select class="form-select w-auto" name="access_level" aria-label="Access level">
-                <option value="">All access levels</option>
-                <option value="Public">Public</option>
-                <option value="Restricted">Restricted</option>
-                <option value="Under Review">Under Review</option>
-            </select>
+            <button class="btn btn-outline-dark" type="submit">Apply filters</button>
             <a href="{{ url_for('main.home') }}" class="btn btn-outline-secondary">
                 Clear filters
             </a>
 
         </div>
 
+        {% for field in [form.keyword, form.item_type, form.cultural_group, form.access_level] %}
+            {% for error in field.errors %}
+                <div class="alert alert-warning">{{ field.label.text }}: {{ error }}</div>
+            {% endfor %}
+        {% endfor %}
+
     </form>
+
+    {% if items %}
+        <p class="text-muted">{{ items|length }} item{{ '' if items|length == 1 else 's' }} found</p>
+    {% elif not form.errors %}
+        <div class="alert alert-info">
+            No items found{% if searched %} for this search{% endif %}.
+            Try a different keyword or <a href="{{ url_for('main.home') }}">clear the filters</a>.
+        </div>
+    {% endif %}
 
     <div class="scrollmenu">
     
         {% for item in items %}
     
         <article class="card d-inline-flex me-3 text-wrap" style="width: 220px;">
+            {% if item.show_image %}
             <img class="card-img-top"
                 src="{{ url_for('main.item_image', item_id=item.itemId) }}"
                 alt="{{ item.title }}">
-                
+            {% else %}
+            <img class="card-img-top"
+                src="{{ url_for('static', filename='placeholder/restricted-item.svg') }}"
+                alt="Image not shown online for this item">
+            {% endif %}
+
             <div class="card-body">
                 <h3 class="card-title">{{ item.title}}</h3>
                 <p>{{ item.description }}</p>

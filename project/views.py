@@ -8,15 +8,30 @@ from .models import (get_items, get_item, get_item_labels, get_user_by_email, cr
                      get_open_assessments, get_open_assessment, open_assessment, record_decision, 
                      get_all_requests, get_assessment_comments, add_assessment_comment, get_decision_history, get_labels, 
                      update_cultural_metadata, update_user_role, get_user_by_id, count_admins,
-                     create_access_request, has_open_request, get_requests_by_user)
-from .forms import (LoginForm, LogoutForm, RegisterForm, UserAdministrationForm, DecisionForm, 
-                    StartReviewForm, CommentForm, MetadataForm, AccessRequestForm)
+                     create_access_request, has_open_request, get_requests_by_user,
+                     search_items, get_item_types, get_cultural_groups)
+from .forms import (LoginForm, LogoutForm, RegisterForm, UserAdministrationForm, DecisionForm,
+                    StartReviewForm, CommentForm, MetadataForm, AccessRequestForm, SearchForm)
 from .wrappers import login_required, role_required
 
 ASSESSMENT_ROLES = ('Admin', 'Community Reviewer', 'Library Staff')
 DECISION_ROLES = ('Admin', 'Community Reviewer')
 COMMENT_ROLES = ('Admin', 'Community Reviewer', 'Library Staff')
 METADATA_ROLES = ('Admin', 'Community Reviewer')
+
+# Who may see what (one rule used by the catalogue, item details and images).
+# Everyone sees Public items in full. For Restricted and Under Review items,
+# other users see only the title, description and access status.
+FULL_DETAIL_ROLES = ('Admin', 'Library Staff')
+IMAGE_ROLES = ('Admin', 'Library Staff', 'Community Reviewer')
+
+
+def can_view_full_item(item):
+    return item['accessLevel'] == 'Public' or session.get('role') in FULL_DETAIL_ROLES
+
+
+def can_view_item_image(item):
+    return item['accessLevel'] == 'Public' or session.get('role') in IMAGE_ROLES
 
 bp = Blueprint('main', __name__)
 
@@ -120,12 +135,32 @@ def logout():
 
     abort(400)
 
+# Catalogue with keyword search and filters (step 20).
+# All items are listed. Restricted and Under Review items show only the
+# title, description and status, with a placeholder image if the user may
+# not see the real one. Only those safe fields are passed to the template.
 @bp.route('/')
 @login_required
 def home():
-    items = get_items()
-    public_items = [item for item in items if item['accessLevel'] == 'Public']
-    return render_template('landingPage.html', items=public_items)
+    full_access = session.get('role') in FULL_DETAIL_ROLES
+    form = SearchForm(request.args)
+    form.item_type.choices = [('', 'All categories')] + [
+        (value, value) for value in get_item_types(public_only=not full_access)]
+    form.cultural_group.choices = [('', 'All cultural groups')] + [
+        (value, value) for value in get_cultural_groups(public_only=not full_access)]
+
+    if not form.validate():
+        return render_template('landingPage.html', form=form, items=[], searched=True), 400
+
+    items = search_items(form.keyword.data, form.item_type.data, form.cultural_group.data,
+                         form.access_level.data, full_access=full_access)
+    cards = [{'itemId': item['itemId'],
+              'title': item['title'],
+              'description': item['description'],
+              'accessLevel': item['accessLevel'],
+              'show_image': can_view_item_image(item)} for item in items]
+    searched = any(request.args.get(name) for name in ('keyword', 'item_type', 'cultural_group', 'access_level'))
+    return render_template('landingPage.html', form=form, items=cards, searched=searched)
 
 
 # Retrieve and display item details based on the user's access permissions
@@ -137,8 +172,7 @@ def item_details(item_id):
     if item is None:
         abort(404)
 
-    can_view_full = (item['accessLevel'] == 'Public' or session.get('role') 
-                     in ('Admin', 'Library Staff'))
+    can_view_full = can_view_full_item(item)
 
     if can_view_full:
         labels = get_item_labels(item_id)
@@ -213,12 +247,7 @@ def item_image(item_id):
     if item is None:
         abort(404)
 
-    can_view_image = (
-        item['accessLevel'] == 'Public'
-        or session.get('role') in ('Admin', 'Library Staff', 'Community Reviewer')
-    )
-
-    if not can_view_image:
+    if not can_view_item_image(item):
         abort(403)
 
     if not item['imageFile']:

@@ -69,6 +69,24 @@ class MetadataForm(FlaskForm):
     submit = SubmitField('Save cultural metadata')
 
 
+# Catalogue search and filters on the Home page (step 20, HOME-02 to HOME-05).
+# Sent with GET, so it has no CSRF token; the drop-down choices are filled
+# in by the view from the database. A value that is not in the list is
+# refused with "Not a valid choice".
+ACCESS_LEVEL_CHOICES = [('', 'All access levels'), ('Public', 'Public'),
+                        ('Restricted', 'Restricted'), ('Under Review', 'Under Review')]
+
+
+class SearchForm(FlaskForm):
+    class Meta:
+        csrf = False
+
+    keyword = StringField('Keyword', validators=[Optional(), Length(max=100, message='Use 100 characters or fewer.')])
+    item_type = SelectField('Category', default='', choices=[('', 'All categories')])
+    cultural_group = SelectField('Cultural group', default='', choices=[('', 'All cultural groups')])
+    access_level = SelectField('Access level', default='', choices=ACCESS_LEVEL_CHOICES)
+
+
 # Capture and validate information submitted by a user requesting access to an item
 class AccessRequestForm(FlaskForm):
     purpose = TextAreaField('Purpose of request', validators=[DataRequired(), Length(max=1000)])
