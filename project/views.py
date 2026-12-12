@@ -8,7 +8,7 @@ from .models import (get_items, get_item, get_item_labels, get_user_by_email, cr
                      get_open_assessments, get_open_assessment, open_assessment, record_decision, 
                      get_all_requests, get_assessment_comments, add_assessment_comment, get_decision_history, get_labels, 
                      update_cultural_metadata, update_user_role, get_user_by_id, count_admins,
-                     create_access_request, has_open_request)
+                     create_access_request, has_open_request, get_requests_by_user)
 from .forms import (LoginForm, LogoutForm, RegisterForm, UserAdministrationForm, DecisionForm, 
                     StartReviewForm, CommentForm, MetadataForm, AccessRequestForm)
 from .wrappers import login_required, role_required
@@ -150,6 +150,26 @@ def item_details(item_id):
                 'description': item['description'],}
         labels = []
 
+    # Retrieve the user's most recent access request for this item
+    latest_request = None
+    pending_request = False
+
+    if session.get('role') == 'Public User':
+        user_requests = get_requests_by_user(session['userId'])
+
+        item_requests = [
+            access_request for access_request in user_requests
+            if access_request['itemId'] == item_id              
+        ]
+
+        if item_requests:
+            latest_request = item_requests[0]
+
+            pending_request = any(
+                access_request['status'] == 'Submitted'
+                for access_request in item_requests
+            )
+
     # Public Users can request access to Restricted items and items Under Review
     can_request_access = (session.get('role') == 'Public User' 
                           and item['accessLevel'] in ('Restricted', 'Under Review'))
@@ -182,7 +202,7 @@ def item_details(item_id):
 
     return render_template('itemDetailsPage.html', item=item, labels=labels,
                            can_view_full=can_view_full, can_request_access=can_request_access,
-                           form=form)
+                           form=form, latest_request=latest_request, pending_request=pending_request)
 
 
 # Retrieve collection images based on the user
