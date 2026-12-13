@@ -5,9 +5,10 @@
 {% block title %}Item Details{% endblock %}
 {% block content %}
 
+{# Breadcrumbs and navigation #}
 <div class="d-flex">
     <div class="justify-content-start">
-        <a href="{{ url_for('main.home')}}">Home</a> <span>/</span>
+        <a href="{{ url_for('main.home') }}">Home</a> <span>/</span>
         <a href="#">Browse the Collection</a> <span>/</span>
         <span>{{ item.title }}</span>
     </div>
@@ -20,85 +21,85 @@
 
 <h1>{{ item.title }}</h1>
 
-{# Item actions by role (step 23) #}
+{# Role-specific item actions #}
 {% if session.get('role') in ['Admin', 'Library Staff', 'Community Reviewer'] %}
-<div class="d-flex flex-wrap gap-2 mb-3">
-    {% if session.get('role') in ['Admin', 'Library Staff'] %}
-        <a href="{{ url_for('main.edit_item', item_id=item.itemId) }}" class="btn btn-outline-dark btn-sm">Edit item</a>
-    {% endif %}
-    {% if session.get('role') == 'Community Reviewer' %}
-        <a href="{{ url_for('main.assessment_review', item_id=item.itemId) }}#cultural-metadata" class="btn btn-outline-dark btn-sm">Edit cultural metadata</a>
-    {% endif %}
-    {% if session.get('role') == 'Admin' %}
-        <a href="{{ url_for('main.remove_item', item_id=item.itemId) }}" class="btn btn-outline-danger btn-sm">Delete item</a>
-    {% endif %}
-</div>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        {% if session.get('role') in ['Admin', 'Library Staff'] %}
+            <a href="{{ url_for('main.edit_item', item_id=item.itemId) }}" class="btn btn-outline-dark btn-sm">Edit item</a>
+        {% endif %}
+        {% if session.get('role') == 'Community Reviewer' %}
+            <a href="{{ url_for('main.assessment_review', item_id=item.itemId) }}#cultural-metadata" class="btn btn-outline-dark btn-sm">Edit cultural metadata</a>
+        {% endif %}
+        {% if session.get('role') == 'Admin' %}
+            <a href="{{ url_for('main.remove_item', item_id=item.itemId) }}" class="btn btn-outline-danger btn-sm">Delete item</a>
+        {% endif %}
+    </div>
 {% endif %}
 
 <hr>
-{# Display the full item details or a limited view based on access permissions #}
+
+{# Item details based on access permissions #}
 {% if can_view_full %}
-<div class="row">
-    <div class="col-md-6">
-        <img src="{{ url_for('main.item_image', item_id=item.itemId) }}"
-        class="mg-fluid" alt="{{ item.title }}"
-        width="40%" height="40%">
-    </div>
-    <div class="col-md-6">
-        <dl>
-            <dt>Item type:</dt>
-            <dd>{{ item.itemType }}</dd>
+    <div class="row">
+        <div class="col-md-6">
+            <img src="{{ url_for('main.item_image', item_id=item.itemId) }}"
+                class="mg-fluid" alt="{{ item.title }}"
+                width="40%" height="40%">
+        </div>
+        <div class="col-md-6">
+            <dl>
+                <dt>Item type:</dt>
+                <dd>{{ item.itemType }}</dd>
 
-            <dt>Creator:</dt>
-            <dd>{{ item.creator or 'Unknown' }}</dd>
+                <dt>Creator:</dt>
+                <dd>{{ item.creator or 'Unknown' }}</dd>
 
-            <dt>Creation date:</dt>
-            <dd>{{ item.creationDate }}</dd>
+                <dt>Creation date:</dt>
+                <dd>{{ item.creationDate }}</dd>
 
-            <dt>Description:</dt>
-            <dd>{{ item.description }}</dd>
+                <dt>Description:</dt>
+                <dd>{{ item.description }}</dd>
 
-            <dt>Provenance:</dt>
-            <dd>{{ item.provenance }}</dd>
+                <dt>Provenance:</dt>
+                <dd>{{ item.provenance }}</dd>
 
-            <dt>Cultural group:</dt>
-            <dd>{{ item.culturalGroup }}</dd>
+                <dt>Cultural group:</dt>
+                <dd>{{ item.culturalGroup }}</dd>
 
-            <dt>Cultural notes:</dt>
-            <dd>{{ item.culturalNotes }}</dd>
+                <dt>Cultural notes:</dt>
+                <dd>{{ item.culturalNotes }}</dd>
 
-            <dt>Access conditions:</dt>
-            <dd>{{ item.accessConditions }}</dd>
+                <dt>Access conditions:</dt>
+                <dd>{{ item.accessConditions }}</dd>
 
-            <dt>Access level:</dt>
-            <dd>{{ item.accessLevel }}</dd>
+                <dt>Access level:</dt>
+                <dd>{{ item.accessLevel }}</dd>
 
-        </dl>
-        <p><b>Traditional Knowledge labels:</b></p>
+            </dl>
+            <p><b>Traditional Knowledge labels:</b></p>
 
-        <ul>
-            {% for label in labels %}
-                <li>
-                    <strong>{{ label.labelName }}</strong>
-                    - {{ label.labelDescription }}
-                </li>
+            <ul>
+                {% for label in labels %}
+                    <li>
+                        <strong>{{ label.labelName }}</strong>
+                        - {{ label.labelDescription }}
+                    </li>
                 {% else %}
                     <li>No cultural labels assigned.</li>
-            {% endfor %}
-        </ul>
+                {% endfor %}
+            </ul>
 
+        </div>
     </div>
-</div>
-
 {% else %}
     <div class="row">
         <div class="col-md-6">
             <div class="border rounded p-4 text-center">
                 <h5>Restricted content</h5>
-                <p>Access to this item is restricted    </p>
+                <p>Access to this item is restricted</p>
             </div>
         </div>
-    
+
         <div class="col-md-6">
             <dl>
                 <dt>Description:</dt>
@@ -111,7 +112,7 @@
     </div>
 {% endif %}
 
-{# Display the status of the user's most recent request #}
+{# Latest access request status #}
 {% if latest_request %}
     <hr>
     <h3>Access Request Status</h3>
@@ -123,7 +124,7 @@
                 Your access request is waiting for a decision. You will see the outcome here.
             </p>
         </div>
-    
+
     {% elif latest_request.status == 'Approved' %}
         <div class="alert alert-success">
             <strong>Approved</strong>
@@ -143,9 +144,9 @@
         </div>
     {% endif %}
 {% endif %}
-    
 
-{# Display the access request form where applicable #}
+
+{# Access request form #}
 {% if can_request_access and not pending_request %}
 
     <hr>
@@ -164,7 +165,7 @@
 
             {% for error in form.purpose.errors %}
                 <div class="text-danger">{{ error }}</div>
-            
+
             {% endfor %}
         </div>
 

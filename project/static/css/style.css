@@ -1,6 +1,10 @@
 /* Purpose: Shared application styling.
    Defines custom styles that supplement Bootstrap across application pages. */
 
+/* ---------------------------------------------------------------------
+   Application layout
+   --------------------------------------------------------------------- */
+
 body {
     min-height: 100vh;
     display: flex;
@@ -12,9 +16,50 @@ main {
     flex: 1;
 }
 
+.full-bleed {
+    width: 100vw;
+    position: relative;
+    left: 50%;
+    right: 50%;
+    margin-left: -50vw;
+    margin-right: -50vw;
+}
+
+/* ---------------------------------------------------------------------
+   Navigation and footer
+   --------------------------------------------------------------------- */
+
+.navbar {
+    background-color: #2E241D;
+}
+
+footer {
+    background-color: #88a096;
+}
+
+/* ---------------------------------------------------------------------
+   Typography
+   --------------------------------------------------------------------- */
+
+.font-aboreto {
+    font-family: 'Aboreto', sans-serif;
+}
+
+.font-inter {
+    font-family: 'Inter', sans-serif;
+}
+
+/* ---------------------------------------------------------------------
+   Tables and content
+   --------------------------------------------------------------------- */
+
 .table > tbody > tr > td,
 .table > tbody > tr > th {
     border-top: none;
+}
+
+hr {
+    background-color: black;
 }
 
 div.scrollmenu {
@@ -31,51 +76,24 @@ div.scrollmenu a {
     text-decoration: none;
 }
 
-.navbar {
-    background-color: #2E241D;
-}
+/* ---------------------------------------------------------------------
+   Buttons
+   --------------------------------------------------------------------- */
 
-hr {
-    background-color: black;
-}
-
-footer{
-    background-color: #88a096;
-}
-
-.btn-personalized{
+.btn-personalized {
     color: white;
     background-color: #EB5848;
     border-color: #EB5848;
 }
 
-.btn-personalized:hover{
+.btn-personalized:hover {
     color: white;
     background-color: #f07959;
     border-color: #f07959;
 }
 
-.btn-personalized:active{
+.btn-personalized:active {
     color: white;
     background-color: #f07959;
     border-color: #f07959;
-}
-
-.full-bleed {
-  width: 100vw;
-  position: relative;
-  left: 50%;
-  right: 50%;
-  margin-left: -50vw;
-  margin-right: -50vw;
-}
-
-/* Font Repository begins here */
-
-.font-aboreto {
-  font-family: 'Aboreto', sans-serif;
-}
-
-.font-inter {
-    font-family: 'Inter', sans-serif;
 }
