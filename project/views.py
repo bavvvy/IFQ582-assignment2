@@ -1,10 +1,11 @@
 # Purpose: Application routing and request handling
+
 # Connects user requests, database operations, forms and HTML templates
 
-from flask import Blueprint, render_template, request, session, abort, redirect, url_for, flash, send_from_directory, current_app
-from werkzeug.security import check_password_hash, generate_password_hash
 from pathlib import Path
 from uuid import uuid4
+from flask import Blueprint, render_template, request, session, abort, redirect, url_for, flash, send_from_directory, current_app
+from werkzeug.security import check_password_hash, generate_password_hash
 from .models import (get_items, get_item, get_item_labels, get_user_by_email, create_user, get_users,
                      get_open_assessments, get_open_assessment, open_assessment, record_decision,
                      get_all_requests, get_assessment_comments, add_assessment_comment,
@@ -17,29 +18,45 @@ from .forms import (LoginForm, LogoutForm, RegisterForm, UserAdministrationForm,
                     ItemForm, DeleteItemForm)
 from .wrappers import login_required, role_required
 
+# Register application routes through the main Blueprint
+bp = Blueprint('main', __name__)
+
+# Roles permitted to perform different actions within the portal
 ASSESSMENT_ROLES = ('Admin', 'Community Reviewer', 'Library Staff')
 DECISION_ROLES = ('Admin', 'Community Reviewer')
 COMMENT_ROLES = ('Admin', 'Community Reviewer', 'Library Staff')
 METADATA_ROLES = ('Admin', 'Community Reviewer')
-ITEM_EDIT_ROLES = ('Admin', 'Library Staff')      # add and edit items (step 23)
-ITEM_DELETE_ROLES = ('Admin',)                     # delete items (step 23)
+ITEM_EDIT_ROLES = ('Admin', 'Library Staff')
+ITEM_DELETE_ROLES = ('Admin',)
 
-# Who may see what (one rule used by the catalogue, item details and images).
-# Everyone sees Public items in full. For Restricted and Under Review items,
-# other users see only the title, description and access status.
+# Roles permitted to view restricted item details and collection images
+# Public items can be viewed by all authenticated users
 FULL_DETAIL_ROLES = ('Admin', 'Library Staff')
 IMAGE_ROLES = ('Admin', 'Library Staff', 'Community Reviewer')
 
 
+# ---------------------------------------------------------------------
+# Shared helper functions
+# ---------------------------------------------------------------------
+
+# Check whether the user can view the full details of a collection item
 def can_view_full_item(item):
     return item['accessLevel'] == 'Public' or session.get('role') in FULL_DETAIL_ROLES
 
+# Options for the Traditional Knowledge labels list
+def label_choices():
+    return [(label['labelId'], label['labelName']) for label in get_labels()]
 
+# Check whether the user can view the original collection image
 def can_view_item_image(item):
     return item['accessLevel'] == 'Public' or session.get('role') in IMAGE_ROLES
 
-bp = Blueprint('main', __name__)
 
+# ---------------------------------------------------------------------
+# User accounts and administration
+# ---------------------------------------------------------------------
+
+# Authenticate the user and establish their session
 @bp.route('/login/', methods=['GET', 'POST'])
 def login():
     form = LoginForm()
@@ -51,6 +68,7 @@ def login():
         user = get_user_by_email(email)
 
         if user is not None and check_password_hash(user['passwordHash'], password):
+            # Clear any existing session before storing the authenticated user's details
             session.clear()
             session['userId'] = user['userId']
             session['fullName'] = user['fullName']
@@ -62,7 +80,19 @@ def login():
 
     return render_template('loginPage.html', form=form, error=error)
 
+# Log the user out and clear their session
+@bp.route('/logout/', methods=['POST'])
+@login_required
+def logout():
+    form = LogoutForm()
 
+    if form.validate_on_submit():
+        session.clear()
+        return redirect(url_for('main.login'))
+
+    abort(400)
+
+# Register a new user account after validating the submitted details
 @bp.route('/register/', methods=['GET', 'POST'])
 def register():
     form = RegisterForm()
@@ -76,8 +106,9 @@ def register():
         user = get_user_by_email(email)
 
         if user is not None:
-            error = 'This email is already register'
+            error = 'This email is already registered.'
         else:
+            # Hash the password before saving the new account to the database
             password_hash = generate_password_hash(password)
 
             create_user(full_name, email, password_hash)
@@ -87,7 +118,7 @@ def register():
 
     return render_template('registerPage.html', form=form, error=error)
 
-
+# Display registered users and their current roles for administrators
 @bp.route('/admin/users/')
 @login_required
 @role_required('Admin')
@@ -96,14 +127,14 @@ def user_administration():
 
     forms = {}
 
+    # Create a separate role management form for each user
     for user in users:
         forms[user['userId']] = UserAdministrationForm(
             data={'role': user['role']}
         )
     return render_template('userAdministrationPage.html', forms=forms, users=users)
 
-
-# Handle Admin requests to change a user's role
+# Process changes to user roles submitted by an administrator
 @bp.route('/role/<int:user_id>/', methods=['POST'])
 @login_required
 @role_required('Admin')
@@ -130,26 +161,18 @@ def role(user_id):
     abort(400)
 
 
-@bp.route('/logout/', methods=['POST'])
-@login_required
-def logout():
-    form = LogoutForm()
+# ---------------------------------------------------------------------
+# Catalogue search and filtering
+# ---------------------------------------------------------------------
 
-    if form.validate_on_submit():
-        session.clear()
-        return redirect(url_for('main.login'))
-
-    abort(400)
-
-# Catalogue with keyword search and filters (step 20).
-# All items are listed. Restricted and Under Review items show only the
-# title, description and status, with a placeholder image if the user may
-# not see the real one. Only those safe fields are passed to the template.
+# Display the collection catalogue with keyword search and filtering
+# Limit the information and images displayed according to the user's permissions
 @bp.route('/')
 @login_required
 def home():
     full_access = session.get('role') in FULL_DETAIL_ROLES
     form = SearchForm(request.args)
+    # Populate the filter options using metadata the user is permitted to access
     form.item_type.choices = [('', 'All categories')] + [
         (value, value) for value in get_item_types(public_only=not full_access)]
     form.cultural_group.choices = [('', 'All cultural groups')] + [
@@ -160,6 +183,7 @@ def home():
 
     items = search_items(form.keyword.data, form.item_type.data, form.cultural_group.data,
                          form.access_level.data, full_access=full_access)
+    # Only pass the information needed for the catalogue cards to the template
     cards = [{'itemId': item['itemId'],
               'title': item['title'],
               'description': item['description'],
@@ -169,7 +193,12 @@ def home():
     return render_template('landingPage.html', form=form, items=cards, searched=searched)
 
 
-# Retrieve and display item details based on the user's access permissions
+# ---------------------------------------------------------------------
+# Collection items and cultural labels
+# ---------------------------------------------------------------------
+
+# Display collection item details according to the user's permissions
+# Allow Public Users to submit access requests for non-Public items
 @bp.route('/item-details/<int:item_id>/', methods=['GET', 'POST'])
 @login_required
 def item_details(item_id):
@@ -244,8 +273,7 @@ def item_details(item_id):
                            can_view_full=can_view_full, can_request_access=can_request_access,
                            form=form, latest_request=latest_request, pending_request=pending_request)
 
-
-# Retrieve collection images based on the user
+# Serve collection images after checking the user's access permissions
 @bp.route('/item-image/<int:item_id>/')
 @login_required
 def item_image(item_id):
@@ -266,20 +294,21 @@ def item_image(item_id):
         item['imageFile']
     )
 
-    # Prevent browser from caching collection images
-
+    # Prevent cached images from being reused after access permissions change
     response.headers['Cache-Control'] = 'private, no-store'
 
     return response
 
-# ------------------------------------------------------------- step 23: add, edit and delete items
 
-# Uploaded images are saved with a random name in static/img, which is
-# protected: they are only served through item_image after a permission check.
+# ---------------------------------------------------------------------
+# Collection item management
+# ---------------------------------------------------------------------
+
+# Return the directory used to store collection images
 def image_folder():
     return Path(current_app.static_folder) / 'img'
 
-
+# Save an uploaded image using a unique filename to avoid naming conflicts
 def save_uploaded_image(file):
     extension = file.filename.rsplit('.', 1)[-1].lower()
     if extension == 'jpeg':
@@ -288,20 +317,17 @@ def save_uploaded_image(file):
     file.save(image_folder() / filename)
     return filename
 
-
-# Removes an image uploaded through the portal. The sample images
-# (record-01.svg ...) are never removed, so database.sql can be re-run.
+# Remove an uploaded image while preserving the original sample images
 def remove_uploaded_image(filename):
     if filename and filename.startswith('item-'):
         (image_folder() / filename).unlink(missing_ok=True)
 
-
+# Convert empty or whitespace-only values to None for database storage
 def blank_to_none(value):
     value = (value or '').strip()
     return value or None
 
-
-# The Item columns from a submitted ItemForm
+# Convert submitted form values into a dictionary for database operations
 def item_from_form(form):
     return {'title': form.title.data.strip(),
             'description': form.description.data.strip(),
@@ -313,9 +339,8 @@ def item_from_form(form):
             'culturalNotes': blank_to_none(form.cultural_notes.data),
             'accessConditions': blank_to_none(form.access_conditions.data)}
 
-
-# Admin and Library Staff add an item. It starts Under Review (a review is
-# opened in the same transaction), so only a decision can make it Public.
+# Allow Admin and Library Staff to add collection items
+# New items enter review before they can be made Public
 @bp.route('/items/new/', methods=['GET', 'POST'])
 @login_required
 @role_required(*ITEM_EDIT_ROLES)
@@ -329,6 +354,7 @@ def add_item():
         try:
             item_id = create_item(item, form.labels.data)
         except Exception:
+            # Remove the uploaded image if the database operation fails
             remove_uploaded_image(item.get('imageFile'))
             raise
         flash('Item added. It is Under Review until a decision is recorded on the Item Assessment page.',
@@ -337,10 +363,7 @@ def add_item():
     status = 400 if form.is_submitted() else 200
     return render_template('itemForm.html', form=form, item=None, heading='Add an item'), status
 
-
-# Admin and Library Staff edit an item. The access level is not on the form
-# and update_item never changes it. If the item has an open review, the
-# edit is noted in the review discussion so reviewers can see it.
+# Allow Admin and Library Staff to edit collection items without changing their access level
 @bp.route('/items/<int:item_id>/edit/', methods=['GET', 'POST'])
 @login_required
 @role_required(*ITEM_EDIT_ROLES)
@@ -370,6 +393,7 @@ def edit_item(item_id):
             old_image = item['imageFile']
         update_item(item_id, changes, form.labels.data)
         remove_uploaded_image(old_image)
+        # Record the changes in the assessment discussion if a review is open
         review = get_open_assessment(item_id)
         if review:
             add_assessment_comment(review['assessmentId'], session['userId'], session.get('role'),
@@ -379,9 +403,8 @@ def edit_item(item_id):
     status = 400 if form.is_submitted() else 200
     return render_template('itemForm.html', form=form, item=item, heading='Edit item'), status
 
-
-# Admin deletes an item after confirming. The page lists what else is
-# removed; items with waiting access requests cannot be deleted.
+# Allow Admin to delete collection items after confirmation
+# Prevent deletion while access requests are awaiting a decision
 @bp.route('/items/<int:item_id>/delete/', methods=['GET', 'POST'])
 @login_required
 @role_required(*ITEM_DELETE_ROLES)
@@ -406,7 +429,11 @@ def remove_item(item_id):
                            summary=get_item_delete_summary(item_id)), status
 
 
-# Review queue: items under review (oldest first) and all other items
+# ---------------------------------------------------------------------
+# Assessments and review decisions
+# ---------------------------------------------------------------------
+
+# Display the review queue and collection items available for assessment
 @bp.route('/item-assessment/')
 @login_required
 @role_required(*ASSESSMENT_ROLES)
@@ -417,9 +444,8 @@ def item_assessment():
     return render_template('assessmentQueue.html', assessments=assessments,
                            other_items=other_items, start_form=StartReviewForm())
 
-
-# Shows the review page for one item. Used by the GET route and when a
-# submitted decision form has errors (so the errors can be shown).
+# Prepare the assessment review page, including requests, comments and decision history
+# Reuse submitted forms when validation errors need to be displayed
 def render_review(item_id, decision_form, status=200, comment_form=None, metadata_form=None):
     item = get_item(item_id)
     if item is None:
@@ -428,10 +454,12 @@ def render_review(item_id, decision_form, status=200, comment_form=None, metadat
     assessment = get_open_assessment(item_id)
     waiting = []
     comments = []
+    # Retrieve outstanding requests and discussion comments for the open assessment
     if assessment:
         waiting = [r for r in get_all_requests()
                    if r['assessmentId'] == assessment['assessmentId'] and r['status'] == 'Submitted']
         comments = get_assessment_comments(assessment['assessmentId'])
+    # Initialise forms that have not already been submitted
     if comment_form is None:
         comment_form = CommentForm()
     if metadata_form is None:
@@ -452,13 +480,7 @@ def render_review(item_id, decision_form, status=200, comment_form=None, metadat
                            can_comment=session.get('role') in COMMENT_ROLES,
                            can_edit_metadata=session.get('role') in METADATA_ROLES), status
 
-
-# Options for the Traditional Knowledge labels list
-def label_choices():
-    return [(label['labelId'], label['labelName']) for label in get_labels()]
-
-
-# Adds a comment to the item's open review (ASSESS-04)
+# Allow authorised users to contribute to an open assessment discussion
 @bp.route('/item-assessment/<int:item_id>/comment/', methods=['POST'])
 @login_required
 @role_required(*COMMENT_ROLES)
@@ -478,8 +500,7 @@ def add_comment(item_id):
     flash('Comment added.', 'success')
     return redirect(url_for('main.assessment_review', item_id=item_id))
 
-
-# Community Reviewer / Admin update the cultural metadata only (ACCESS-07)
+# Allow Admin and Community Reviewers to update cultural metadata and labels
 @bp.route('/item-assessment/<int:item_id>/metadata/', methods=['POST'])
 @login_required
 @role_required(*METADATA_ROLES)
@@ -497,15 +518,14 @@ def update_metadata(item_id):
     flash('Cultural metadata updated.', 'success')
     return redirect(url_for('main.assessment_review', item_id=item_id))
 
-
+# Display the assessment review page for a specific collection item
 @bp.route('/item-assessment/<int:item_id>/')
 @login_required
 @role_required(*ASSESSMENT_ROLES)
 def assessment_review(item_id):
     return render_review(item_id, DecisionForm())
 
-
-# Starts a review without an access request (item becomes Under Review)
+# Allow authorised users to initiate a review without an access request
 @bp.route('/item-assessment/<int:item_id>/start/', methods=['POST'])
 @login_required
 @role_required(*ASSESSMENT_ROLES)
@@ -520,15 +540,14 @@ def start_review(item_id):
     flash('Review started. The item is now Under Review until a decision is recorded.', 'success')
     return redirect(url_for('main.assessment_review', item_id=item_id))
 
-
-# Records an Approved or Rejected decision for the item's open review.
-# The review id comes from the database, not the form, so it cannot be tampered with.
+# Allow Admin and Community Reviewers to record an assessment decision
 @bp.route('/item-assessment/<int:item_id>/decide/', methods=['POST'])
 @login_required
 @role_required(*DECISION_ROLES)
 def decide(item_id):
     if get_item(item_id) is None:
         abort(404)
+    # Retrieve the assessment directly from the database rather than trusting submitted data
     assessment = get_open_assessment(item_id)
     if assessment is None:
         flash('This item has no open review, so no decision can be recorded.', 'warning')

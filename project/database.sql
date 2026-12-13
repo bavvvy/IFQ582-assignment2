@@ -1,22 +1,28 @@
--- Purpose: Database creation and initialisation.
+-- Purpose: Database creation and initialisation
+
 -- Defines the database structure, relationships, constraints and sample data
 -- for the Indigenous Collections Portal using MySQL 8.
---
--- Based on the Assignment 1 V4 design (Kanij Sarker), refined for Assignment 2.
--- All people, items and dates are made up.
--- Run with:  mysql -u root -p < project/database.sql
--- Database name matches MYSQL_DB in the team's project/__init__.py (ifq582_assignment2).
---
--- Step 6 revision (5B agreed changes, otherwise identical to the V4 baseline):
---   DM-01  AccessRequest.assessmentId: nullable FK linking each request to the
---          assessment it opened or joined (request -> assessment -> decision).
---   DM-03  Item.accessConditions widened to VARCHAR(250) to match
---          AccessDecision.conditions.
+
+-- Based on Kanij Sarker's Assignment 1 data model, refined for Assignment 2.
+-- Sample data is fictional and intended for demonstration and testing.
+
+
+-- ---------------------------------------------------------------------
+-- Database initialisation
+-- ---------------------------------------------------------------------
+
+-- Recreate the database, removing any existing data
 
 DROP DATABASE IF EXISTS ifq582_assignment2;
 CREATE DATABASE ifq582_assignment2 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE ifq582_assignment2;
 
+
+-- ---------------------------------------------------------------------
+-- Table definitions
+-- ---------------------------------------------------------------------
+
+-- Stores user accounts, authentication details and assigned roles
 CREATE TABLE AppUser (
     userId INT AUTO_INCREMENT PRIMARY KEY,
     fullName VARCHAR(100) NOT NULL,
@@ -27,6 +33,8 @@ CREATE TABLE AppUser (
     CHECK (role IN ('Admin', 'Community Reviewer', 'Library Staff', 'Public User'))
 ) ENGINE=InnoDB;
 
+-- Stores collection items, descriptive and cultural metadata,
+-- access conditions and current access status
 CREATE TABLE Item (
     itemId INT AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(150) NOT NULL,
@@ -37,18 +45,20 @@ CREATE TABLE Item (
     provenance VARCHAR(200),
     culturalGroup VARCHAR(100) NOT NULL,
     culturalNotes TEXT,
-    accessConditions VARCHAR(250),  -- DM-03: was VARCHAR(200)
+    accessConditions VARCHAR(250),
     accessLevel VARCHAR(20) NOT NULL DEFAULT 'Restricted',
     imageFile VARCHAR(120),
     CHECK (accessLevel IN ('Public', 'Restricted', 'Under Review'))
 ) ENGINE=InnoDB;
 
+-- Defines the available Traditional Knowledge labels and their descriptions
 CREATE TABLE CulturalLabel (
     labelId INT AUTO_INCREMENT PRIMARY KEY,
     labelName VARCHAR(60) NOT NULL UNIQUE,
     labelDescription VARCHAR(200) NOT NULL
 ) ENGINE=InnoDB;
 
+-- Links collection items to cultural labels through a many-to-many relationship
 CREATE TABLE ItemLabel (
     itemId INT NOT NULL,
     labelId INT NOT NULL,
@@ -57,6 +67,7 @@ CREATE TABLE ItemLabel (
     FOREIGN KEY (labelId) REFERENCES CulturalLabel (labelId) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- Stores collection item assessments, assigned reviewers and review status
 CREATE TABLE Assessment (
     assessmentId INT AUTO_INCREMENT PRIMARY KEY,
     itemId INT NOT NULL,
@@ -68,6 +79,7 @@ CREATE TABLE Assessment (
     CHECK (status IN ('In review', 'Decided'))
 ) ENGINE=InnoDB;
 
+-- Records assessment discussions, proposed metadata changes and recommendations
 CREATE TABLE AssessmentComment (
     commentId INT AUTO_INCREMENT PRIMARY KEY,
     assessmentId INT NOT NULL,
@@ -80,9 +92,10 @@ CREATE TABLE AssessmentComment (
     FOREIGN KEY (assessmentId) REFERENCES Assessment (assessmentId) ON DELETE CASCADE,
     FOREIGN KEY (authorId) REFERENCES AppUser (userId),
     CHECK (changeStatus IN ('None', 'Proposed', 'Approved')),
-    CHECK (recommendation IS NULL OR recommendation IN ('Approved', 'Rejected'))  -- D3: Restricted removed
+    CHECK (recommendation IS NULL OR recommendation IN ('Approved', 'Rejected'))
 ) ENGINE=InnoDB;
 
+-- Stores the final decision, rationale and access conditions for each completed assessment
 CREATE TABLE AccessDecision (
     decisionId INT AUTO_INCREMENT PRIMARY KEY,
     assessmentId INT NOT NULL UNIQUE,
@@ -94,25 +107,32 @@ CREATE TABLE AccessDecision (
     validUntil DATE,
     FOREIGN KEY (assessmentId) REFERENCES Assessment (assessmentId) ON DELETE CASCADE,
     FOREIGN KEY (decidedBy) REFERENCES AppUser (userId),
-    CHECK (decisionType IN ('Approved', 'Rejected'))  -- D3: Restricted removed
+    CHECK (decisionType IN ('Approved', 'Rejected'))
 ) ENGINE=InnoDB;
 
+-- Stores user access requests and links them to collection items and assessments
 CREATE TABLE AccessRequest (
     requestId INT AUTO_INCREMENT PRIMARY KEY,
     itemId INT NOT NULL,
     userId INT NOT NULL,
-    assessmentId INT,  -- DM-01: new
+    assessmentId INT,
     contactPhone VARCHAR(20),
     purpose TEXT NOT NULL,
-    preferredDate DATE,  -- DM-08: optional preferred viewing date
+    preferredDate DATE,
     submittedDate DATETIME NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'Submitted',
     FOREIGN KEY (itemId) REFERENCES Item (itemId) ON DELETE CASCADE,
     FOREIGN KEY (userId) REFERENCES AppUser (userId),
     FOREIGN KEY (assessmentId) REFERENCES Assessment (assessmentId) ON DELETE SET NULL,
-    CHECK (status IN ('Submitted', 'Approved', 'Rejected'))  -- D3: Declined renamed Rejected
+    CHECK (status IN ('Submitted', 'Approved', 'Rejected'))
 ) ENGINE=InnoDB;
 
+
+-- ---------------------------------------------------------------------
+-- Sample data
+-- ---------------------------------------------------------------------
+
+-- Sample user accounts covering all four application roles
 -- Every demo account uses the password: Portal2026!
 INSERT INTO AppUser (userId, fullName, email, passwordHash, role, community) VALUES
     (1, 'Grace Holloway', 'g.holloway@meridian.example.edu.au', 'pbkdf2:sha256:1000000$DgnARzluZKkN42ow$25a19f9d2f5cff6aa4b85b463845cc7b159a5740c419081d1ca4da878f606074', 'Admin', NULL),
@@ -125,6 +145,7 @@ INSERT INTO AppUser (userId, fullName, email, passwordHash, role, community) VAL
     (8, 'Sam Walker', 'sam.walker@example.com', 'pbkdf2:sha256:1000000$DgnARzluZKkN42ow$25a19f9d2f5cff6aa4b85b463845cc7b159a5740c419081d1ca4da878f606074', 'Public User', NULL),
     (9, 'Jordan Lee', 'jordan.lee@example.com', 'pbkdf2:sha256:1000000$DgnARzluZKkN42ow$25a19f9d2f5cff6aa4b85b463845cc7b159a5740c419081d1ca4da878f606074', 'Public User', NULL);
 
+-- Sample collection items covering different categories, cultural groups and access levels
 INSERT INTO Item (itemId, title, description, itemType, creator, creationDate, provenance, culturalGroup, culturalNotes, accessConditions, accessLevel, imageFile) VALUES
     (1, 'Lakeside Community Gathering Photograph', 'Black-and-white photograph of a community gathering beside the lake.', 'Photograph', NULL, 'c.1958', 'Donated by a local family in 1974', 'Lakeside Elders Council', 'Please use the attribution provided.', 'Credit the Lakeside Elders Council', 'Public', 'record-01.svg'),
     (2, 'Field Notebook: Seasonal Plant Use Notes', 'Handwritten notebook recording seasonal plant use shared by community members.', 'Manuscript', 'R. Whitfield', '1967', 'Donated to the library in 1981', 'River Plains Cultural Committee', 'Contains seasonal knowledge shared in trust.', 'View at the library by approved request', 'Restricted', 'record-02.svg'),
@@ -143,6 +164,7 @@ INSERT INTO Item (itemId, title, description, itemType, creator, creationDate, p
     (15, 'Stone Tool Collection Record', 'Catalogue record for a set of stone tools donated by a landholder.', 'Cultural artefact', 'Donated by a landholder', 'c.1900', 'Donated to the museum in 1958', 'Lakeside Elders Council', 'Where the tools were found has not been recorded.', 'Not yet decided', 'Restricted', 'record-15.svg'),
     (16, 'Coastal Fishing Season Chart', 'Illustrated chart of fishing and gathering seasons on the coast.', 'Artwork', 'L. Armstrong', '1991', 'Library poster collection', 'Coastal Community Council', 'Painted by a community artist.', 'View at the library by approved request', 'Restricted', 'record-16.svg');
 
+-- Traditional Knowledge labels available for assignment to collection items
 INSERT INTO CulturalLabel (labelId, labelName, labelDescription) VALUES
     (1, 'TK Attribution', 'Name and credit the community correctly'),
     (2, 'TK Seasonal', 'Only appropriate to share or use at certain times of year'),
@@ -150,6 +172,7 @@ INSERT INTO CulturalLabel (labelId, labelName, labelDescription) VALUES
     (4, 'TK Secret/Sacred', 'Must not be widely shared'),
     (5, 'TK Non-Commercial', 'Must not be used for commercial purposes');
 
+-- Assign cultural labels to the sample collection items
 INSERT INTO ItemLabel (itemId, labelId) VALUES
     (1, 1),
     (2, 2),
@@ -171,6 +194,7 @@ INSERT INTO ItemLabel (itemId, labelId) VALUES
     (14, 1),
     (16, 1);
 
+-- Sample open and completed assessments for collection items
 INSERT INTO Assessment (assessmentId, itemId, reviewerId, openedDate, status) VALUES
     (1, 1, 4, '2026-03-02 09:00:00', 'Decided'),
     (2, 2, 5, '2026-03-02 09:10:00', 'Decided'),
@@ -186,6 +210,7 @@ INSERT INTO Assessment (assessmentId, itemId, reviewerId, openedDate, status) VA
     (12, 14, 6, '2026-06-01 11:00:00', 'Decided'),
     (13, 16, 6, '2026-06-08 09:15:00', 'Decided');
 
+-- Sample assessment discussions, proposed changes and recommendations
 INSERT INTO AssessmentComment (commentId, assessmentId, authorId, commentText, proposedChange, changeStatus, recommendation, createdDate) VALUES
     (1, 5, 2, 'Provenance: transferred from the mission station archive in 1971. Pages 14-38 name individuals.', NULL, 'None', NULL, '2026-10-21 09:15:00'),
     (2, 5, 5, 'Many names belong to people who have passed away. Consult the community before release.', 'Add label TK Culturally Sensitive', 'Proposed', NULL, '2026-10-23 14:40:00'),
@@ -195,6 +220,7 @@ INSERT INTO AssessmentComment (commentId, assessmentId, authorId, commentText, p
     (6, 8, 6, 'Parts of this story are for initiated people only. Please do not decide yet.', NULL, 'None', 'Rejected', '2026-11-12 16:05:00'),
     (7, 1, 4, 'Matches the community''s records. Happy for it to be public with credit.', NULL, 'None', 'Approved', '2026-03-12 10:00:00');
 
+-- Sample approved and rejected decisions with rationale and access conditions
 INSERT INTO AccessDecision (decisionId, assessmentId, decidedBy, decisionType, conditions, rationale, decisionDate, validUntil) VALUES
     (1, 1, 4, 'Approved', 'Credit the Lakeside Elders Council', 'Community agreed the photograph can be shared online.', '2026-03-16 14:00:00', '2031-03-16'),
     (2, 2, 5, 'Rejected', 'View at the library by approved request', 'Seasonal knowledge: record can be public, file stays restricted.', '2026-03-16 14:20:00', NULL),
@@ -208,12 +234,11 @@ INSERT INTO AccessDecision (decisionId, assessmentId, decidedBy, decisionType, c
     (10, 12, 6, 'Approved', 'Credit the community language group', 'Shared for learning by the language group.', '2026-06-15 13:20:00', NULL),
     (11, 13, 6, 'Rejected', 'View at the library by approved request', 'Record can be public. The chart itself is viewed at the library.', '2026-06-22 10:00:00', NULL);
 
+-- Sample access requests covering Submitted, Approved and Rejected statuses
 INSERT INTO AccessRequest (requestId, itemId, userId, assessmentId, contactPhone, purpose, preferredDate, submittedDate, status) VALUES
     (1, 2, 7, 2, '0400 000 001', 'Research for a thesis chapter on seasonal land management', NULL, '2026-03-04 17:10:00', 'Rejected'),
     (2, 4, 8, 5, NULL, 'Community history project for a local school', '2027-02-15', '2026-10-28 18:45:00', 'Submitted'),
     (3, 3, 9, 3, '0400 000 003', 'Compare the audio with a published article', NULL, '2026-03-10 08:30:00', 'Rejected'),
     (4, 9, 7, 8, '0400 000 001', 'Research on oral storytelling for a thesis chapter', '2027-01-20', '2026-11-12 20:15:00', 'Submitted'),
     (5, 4, 9, 5, '0400 000 003', 'Family history research about the mission station', NULL, '2026-11-01 09:05:00', 'Submitted'),
-    -- Task 28: one answered Approved request, so the requester's Approved feedback can be shown
     (6, 7, 8, 6, NULL, 'Teaching resource about coastal fish traps for a TAFE class', '2026-04-28', '2026-04-08 10:00:00', 'Approved');
-

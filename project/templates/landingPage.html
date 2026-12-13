@@ -60,7 +60,7 @@
                 alt="{{ item.title }}">
             {% else %}
             <img class="card-img-top"
-                src="{{ url_for('static', filename='placeholder/restricted-item.svg') }}"
+                src="{{ url_for('static', filename='img/restricted-item.svg') }}"
                 alt="Image not shown online for this item">
             {% endif %}
 
@@ -121,7 +121,7 @@
                             class="d-block"
                             style="height: auto; object-fit: cover;">
                         {% else %}
-                        <img src="{{ url_for('static', filename='placeholder/restricted-item.svg') }}"
+                        <img src="{{ url_for('static', filename='img/restricted-item.svg') }}"
                             alt="Image not shown online for this item"
                             class="d-block"
                             style="height: auto; object-fit: contain;">

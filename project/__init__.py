@@ -1,11 +1,12 @@
-# Purpose: Application initialisation and configuration
-# Configures Flask, database connectivity, Blueprints and shared application functionality
+# Purpose: Application initialisation and configuration.
 
-from flask import Flask, render_template, session, request, abort
+# Sets up Flask, database connectivity, application routes and shared functionality.
+
+from flask import Flask, render_template, request, abort
 from flask_bootstrap import Bootstrap5
 from flask_mysqldb import MySQL
-from .forms import LogoutForm
 from pathlib import Path
+from .forms import LogoutForm
 
 database = MySQL()
 
@@ -21,31 +22,31 @@ def get_config_value(config_key):
 
     raise ValueError(f"Missing configuration value: {config_key}")
 
-# create a function that creates a web application
-# a web server will run this web application
+# Create and configure the Flask application
 def create_app():
     app = Flask(__name__)
     app.debug = False
     app.secret_key = get_config_value('SECRET_KEY')
 
-    bootstrap = Bootstrap5(app)
+    Bootstrap5(app)
 
-    # MySQL configurations
+    # Configure the connection to the local MySQL database
     app.config['MYSQL_USER'] = 'root'
     app.config['MYSQL_DB'] = 'ifq582_assignment2'
     app.config['MYSQL_PASSWORD'] = get_config_value("DB_PASSWORD")
     app.config['MYSQL_HOST'] = 'localhost'
     app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
 
-    # initialise the database connection
+    # Initialise the database connection
     database.init_app(app)
 
-    # importing modules here to avoid circular references, register blueprints of routes
+    # Register the application routes here to avoid circular imports
     from . import views
 
     app.register_blueprint(views.bp)
 
-    # Prevent direct access to collection images through the static route
+    # Collection images must be accessed through the protected image route
+    # The placeholder is the only image that can be accessed directly
     @app.before_request
     def protect_collection_images():
         if request.endpoint == 'static':
@@ -54,7 +55,8 @@ def create_app():
             image_directory = (static_directory / 'img').resolve()
             requested_file = (static_directory / filename).resolve()
 
-            if requested_file.is_relative_to(image_directory):
+            # Allow direct access to the placeholder image whilst protecting all collection images
+            if requested_file.is_relative_to(image_directory) and filename != 'img/restricted-item.svg':
                 abort(403)
 
     # Handle requests for pages or resources that do not exist
@@ -84,8 +86,7 @@ def create_app():
             message="Sorry, but the server encountered an error. Please try again in a few minutes."
         ), 500
 
-    from . import session
-
+    # Make the logout form available to the shared navigation template
     @app.context_processor
     def inject_logout_form():
         return dict(logout_form=LogoutForm())
