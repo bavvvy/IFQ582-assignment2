@@ -5,6 +5,7 @@ body {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+    background-color: #f7d9a1;
 }
 
 main {
@@ -18,8 +19,9 @@ main {
 
 div.scrollmenu {
     overflow: auto;
-    white-space: nowrap;
+    display: flex;
     padding: 10px;
+    padding-bottom: 1rem;
 }
 
 div.scrollmenu a {
@@ -30,9 +32,50 @@ div.scrollmenu a {
 }
 
 .navbar {
-    background-color: grey;
+    background-color: #2E241D;
 }
 
 hr {
     background-color: black;
+}
+
+footer{
+    background-color: #88a096;
+}
+
+.btn-personalized{
+    color: white;
+    background-color: #EB5848;
+    border-color: #EB5848;
+}
+
+.btn-personalized:hover{
+    color: white;
+    background-color: #f07959;
+    border-color: #f07959;
+}
+
+.btn-personalized:active{
+    color: white;
+    background-color: #f07959;
+    border-color: #f07959;
+}
+
+.full-bleed {
+  width: 100vw;
+  position: relative;
+  left: 50%;
+  right: 50%;
+  margin-left: -50vw;
+  margin-right: -50vw;
+}
+
+/* Font Repository begins here */
+
+.font-aboreto {
+  font-family: 'Aboreto', sans-serif;
+}
+
+.font-inter {
+    font-family: 'Inter', sans-serif;
 }
