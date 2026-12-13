@@ -190,7 +190,12 @@ def home():
               'accessLevel': item['accessLevel'],
               'show_image': can_view_item_image(item)} for item in items]
     searched = any(request.args.get(name) for name in ('keyword', 'item_type', 'cultural_group', 'access_level'))
-    return render_template('home.html', form=form, items=cards, searched=searched)
+    
+    return render_template('home.html', form=form, items=cards,
+                       searched=searched,
+                       public_highlights=sorted(search_items(access_level='Public'),
+                         key=lambda item: item['itemId'],
+                         reverse=True)[:5])
 
 
 # ---------------------------------------------------------------------
