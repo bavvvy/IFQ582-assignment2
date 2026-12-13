@@ -78,7 +78,7 @@ def login():
 
         error = 'Invalid email or password. Please try again.'
 
-    return render_template('loginPage.html', form=form, error=error)
+    return render_template('login.html', form=form, error=error)
 
 # Log the user out and clear their session
 @bp.route('/logout/', methods=['POST'])
@@ -116,7 +116,7 @@ def register():
             flash('Account created successfully. Please log in.', 'success')
             return redirect(url_for('main.login'))
 
-    return render_template('registerPage.html', form=form, error=error)
+    return render_template('register.html', form=form, error=error)
 
 # Display registered users and their current roles for administrators
 @bp.route('/admin/users/')
@@ -132,7 +132,7 @@ def user_administration():
         forms[user['userId']] = UserAdministrationForm(
             data={'role': user['role']}
         )
-    return render_template('userAdministrationPage.html', forms=forms, users=users)
+    return render_template('userAdministration.html', forms=forms, users=users)
 
 # Process changes to user roles submitted by an administrator
 @bp.route('/role/<int:user_id>/', methods=['POST'])
@@ -179,7 +179,7 @@ def home():
         (value, value) for value in get_cultural_groups(public_only=not full_access)]
 
     if not form.validate():
-        return render_template('landingPage.html', form=form, items=[], searched=True), 400
+        return render_template('home.html', form=form, items=[], searched=True), 400
 
     items = search_items(form.keyword.data, form.item_type.data, form.cultural_group.data,
                          form.access_level.data, full_access=full_access)
@@ -190,7 +190,7 @@ def home():
               'accessLevel': item['accessLevel'],
               'show_image': can_view_item_image(item)} for item in items]
     searched = any(request.args.get(name) for name in ('keyword', 'item_type', 'cultural_group', 'access_level'))
-    return render_template('landingPage.html', form=form, items=cards, searched=searched)
+    return render_template('home.html', form=form, items=cards, searched=searched)
 
 
 # ---------------------------------------------------------------------
@@ -269,7 +269,7 @@ def item_details(item_id):
 
             return redirect(url_for('main.item_details', item_id=item_id))
 
-    return render_template('itemDetailsPage.html', item=item, labels=labels,
+    return render_template('itemDetails.html', item=item, labels=labels,
                            can_view_full=can_view_full, can_request_access=can_request_access,
                            form=form, latest_request=latest_request, pending_request=pending_request)
 
