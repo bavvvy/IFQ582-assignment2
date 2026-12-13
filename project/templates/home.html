@@ -5,33 +5,43 @@
 {% block title %}Home | Indigenous Collections Portal{% endblock %}
 {% block content %}
 
+{# Page heading #}
+<div class="full-bleed page-banner">
+    <div class="container py-2">
+        <h1>Collection Catalogue</h1>
+        <p class="mb-0">Discover and explore Indigenous cultural heritage.</p>
+    </div>
+</div>
+
 <div>
     <form method="GET">
 
         {# Catalogue search #}
-        <div class="d-flex flex-row mt-0 full-bleed" style="background-color: #e8793c;">
-            <div class="container d-flex gap-2 ms-md-auto">
-                <div class="p-2">
-                    <h1 style="color: white;">Collection Items:</h1>
-                </div>
+        <div class="d-flex flex-column flex-md-row align-items-md-center gap-3 mt-4 mb-3">
 
-                <div class="p-2 ms-md-auto d-flex gap-2">
-                    <input class="form-control mr-sm-2" type="search" name="keyword" placeholder="Search"
-                        aria-label="Search" value="{{ request.args.get('keyword', '') }}">
-                    <button class="btn btn-personalized my-2 my-sm-0" type="submit">Search</button>
-                </div>
+            <h2 class="mb-0">All Collection Items</h2>
+
+            <div class="ms-md-auto d-flex gap-2">
+                <input class="form-control" type="search"
+                    name="keyword" placeholder="Search"
+                    aria-label="Search"
+                    value="{{ request.args.get('keyword', '') }}">
+
+                <button class="btn btn-personalized" type="submit">
+                    Search
+                </button>
             </div>
         </div>
-        <br>
 
         {# Catalogue filters #}
-        <div class="d-flex flex-wrap gap-2 mb-3">
+        <div class="catalogue-filters d-flex flex-wrap gap-2 mb-3">
 
-            {{ form.item_type(class="form-select w-auto", **{'aria-label': 'Category'}) }}
-            {{ form.cultural_group(class="form-select w-auto", **{'aria-label': 'Cultural group'}) }}
-            {{ form.access_level(class="form-select w-auto", **{'aria-label': 'Access level'}) }}
+            {{ form.item_type(class="form-select", **{'aria-label': 'Category'}) }}
+            {{ form.cultural_group(class="form-select", **{'aria-label': 'Cultural group'}) }}
+            {{ form.access_level(class="form-select", **{'aria-label': 'Access level'}) }}
 
             <button class="btn btn-dark" type="submit">Apply filters</button>
+
             <a href="{{ url_for('main.home') }}" class="btn btn-secondary">
                 Clear filters
             </a>
@@ -53,7 +63,7 @@
 
         {% for item in items %}
 
-            <article class="card d-flex flex-column mx-2" style="width: 220px; flex: 0 0 220px">
+            <article class="card d-flex flex-column mx-2 collection-card">
                 {% if item.show_image %}
 
                     <img class="card-img-top"
@@ -66,14 +76,21 @@
                 {% endif %}
 
                 <div class="card-body">
-                    <h3 class="card-title">{{ item.title }}</h3>
+                    <h3 class="card-title h5">{{ item.title }}</h3>
                     <p>{{ item.description }}</p>
-                    <p>{{ item.accessLevel }}</p>
+                    <p>
+                        {% if item.accessLevel == 'Public' %}
+                            <span class="badge text-bg-success">Public</span>
+                        {% elif item.accessLevel == 'Restricted' %}
+                            <span class="badge text-bg-secondary">Restricted</span>
+                        {% elif item.accessLevel == 'Under Review' %}
+                            <span class="badge text-bg-warning">Under Review</span>
+                        {% endif %}
+                    </p>
                 </div>
 
                 <a href="{{ url_for('main.item_details', item_id=item.itemId) }}"
-                    class="card-footer btn text-center" style="background-color: #88a096;
-                    color: white;">
+                    class="card-footer btn text-center collection-card-link">
                     Details
                 </a>
 
@@ -105,58 +122,74 @@
     <hr class="mb-0">
 </div>
 
-<div class="container-fluid py-0">
-    <div class="row">
+{# Recent public additions and portal information #}
+<div class="row g-4 py-4">
 
-        {# New additions #}
-        <div class="col-4" style="background-color: #e8793c;">
-            <h3 style="color: white;">New Additions:</h3>
-            <hr style="background-color: white; border-color: white; height: 3px;">
+    {% if public_highlights %}
 
-            <table class="table table-hover table-sm align-middle" style="--bs-table-bg: transparent; --bs-table-color: white; --bs-table-hover-color: white; --bs-table-hover-bg: rgba(255, 255, 255, 0.15);">
-                {% for _ in range(5) %}
-                    {% set random_book = items | random %}
-                    <tr class="border-white">
-                        <td class="py-1 ps-0" style="width: 30%;">
-                            {% if random_book.show_image %}
-                                <img src="{{ url_for('main.item_image', item_id=random_book.itemId) }}"
-                                    alt="{{ random_book.title }}"
-                                    class="d-block"
-                                    style="height: auto; object-fit: cover;">
-                            {% else %}
-                                <img src="{{ url_for('static', filename='img/restricted-item.svg') }}"
-                                    alt="Image not shown online for this item"
-                                    class="d-block"
-                                    style="height: auto; object-fit: contain;">
-                            {% endif %}
-                        </td>
-                        <th class="py-1">
-                            <h5 class="mb-0">{{ random_book.title }}</h5>
-                        </th>
-                    </tr>
-                {% endfor %}
+        {# Recent public additions #}
+        <section class="col-12 col-lg-6">
+
+            <h2 class="mb-3">Recent Public Additions</h2>
+
+            <table class="table table-hover table-sm align-middle table-transparent">
+
+                <tbody>
+                    {% for highlight in public_highlights %}
+                        <tr>
+                            <td class="py-2 ps-0 collection-highlight-thumbnail">
+                                <a href="{{ url_for('main.item_details', item_id=highlight.itemId) }}">
+                                    {% if highlight.imageFile %}
+                                        <img src="{{ url_for('main.item_image', item_id=highlight.itemId) }}"
+                                            alt="{{ highlight.title }}"
+                                            class="d-block img-fluid">
+                                    {% else %}
+                                        <img src="{{ url_for('static', filename='img/restricted-item.svg') }}"
+                                            alt="Image not shown online for this item"
+                                            class="d-block img-fluid">
+                                    {% endif %}
+                                </a>
+                            </td>
+
+                            <td class="py-2">
+                                <h3 class="h5 mb-0">
+                                    <a href="{{ url_for('main.item_details', item_id=highlight.itemId) }}"
+                                        class="link-dark text-decoration-none">
+                                        {{ highlight.title }}
+                                    </a>
+                                </h3>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+
             </table>
-        </div>
 
-        {# About the collection #}
-        <div class="col-6">
-            <h1>About the Collection</h1>
-            <p>
-                Lorem ipsum dolor, sit amet consectetur adipisicing elit.
-                Laborum obcaecati maiores, quam molestias doloremque sed amet aut ex, quae nostrum quidem vitae veniam rerum
-                expedita iste ad nesciunt natus architecto?
-            </p>
-            <p>
-                Lorem ipsum dolor, sit amet consectetur adipisicing elit.
-                Laborum obcaecati maiores, quam molestias doloremque sed amet aut ex, quae nostrum quidem vitae veniam rerum
-                expedita iste ad nesciunt natus architecto?
-            </p>
-            <p>
-                Lorem ipsum dolor, sit amet consectetur adipisicing elit.
-                Laborum obcaecati maiores, quam molestias doloremque sed amet aut ex, quae nostrum quidem vitae veniam rerum
-                expedita iste ad nesciunt natus architecto?
-            </p>
-        </div>
-    </div>
+        </section>
+
+    {% endif %}
+
+    {# About the portal #}
+    <section class="col-12 {% if public_highlights %}col-lg-6{% endif %}">
+
+        <h2 class="mb-3">About the Portal</h2>
+
+        <p>
+            The Indigenous Collections Portal supports the preservation, discovery
+            and respectful sharing of Indigenous cultural heritage. Visitors can
+            browse and search a collection of historical photographs, archival
+            documents, oral histories, cultural artefacts and language preservation
+            materials.
+        </p>
+
+        <p class="mb-0">
+            While some materials are publicly available, others are subject to
+            cultural access restrictions. Registered users can submit access
+            requests for consideration by authorised community reviewers.
+        </p>
+
+    </section>
+
 </div>
+
 {% endblock %}

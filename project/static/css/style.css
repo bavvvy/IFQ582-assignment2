@@ -16,13 +16,13 @@ main {
     flex: 1;
 }
 
+html {
+    container-type: inline-size;
+    scrollbar-gutter: stable;
+}
+
 .full-bleed {
-    width: 100vw;
-    position: relative;
-    left: 50%;
-    right: 50%;
-    margin-left: -50vw;
-    margin-right: -50vw;
+    margin-inline: calc(50% - 50cqw);
 }
 
 /* ---------------------------------------------------------------------
@@ -35,6 +35,14 @@ main {
 
 footer {
     background-color: #88a096;
+}
+
+@media (max-width: 575.98px) {
+    .navbar-brand {
+        font-size: 0.85rem;
+        white-space: normal;
+        max-width: 75%;
+    }
 }
 
 /* ---------------------------------------------------------------------
@@ -76,6 +84,20 @@ div.scrollmenu a {
     text-decoration: none;
 }
 
+.table-transparent {
+    --bs-table-bg: transparent;
+    --bs-table-hover-bg: rgba(0, 0, 0, 0.05);
+}
+
+.form-select-wide {
+    min-width: 220px;
+}
+
+.table-responsive {
+    overflow-x: auto;
+    touch-action: pan-x pan-y;
+}
+
 /* ---------------------------------------------------------------------
    Buttons
    --------------------------------------------------------------------- */
@@ -96,4 +118,41 @@ div.scrollmenu a {
     color: white;
     background-color: #f07959;
     border-color: #f07959;
+}
+
+/* ---------------------------------------------------------------------
+   Page headings and collection catalogue
+   --------------------------------------------------------------------- */
+
+.page-banner {
+    background-color: #e8793c;
+    color: white;
+}
+
+.catalogue-filters .form-select {
+    width: auto;
+}
+
+@media (max-width: 575.98px) {
+    .catalogue-filters .form-select {
+        width: 100%;
+    }
+
+    .catalogue-filters .btn {
+        flex: 1;
+    }
+}
+
+.collection-card {
+    width: 220px;
+    flex: 0 0 220px;
+}
+
+.collection-card-link {
+    background-color: #88a096;
+    color: white;
+}
+
+.collection-highlight-thumbnail {
+    width: 120px;
 }
