@@ -2,12 +2,17 @@
    Displays collection information, access requests, review discussions, decision history and cultural metadata management. #}
 
 {% extends 'base.html' %}
-{% block title %}Review: {{ item.title }} | Indigenous Collections Portal{% endblock %}
+{% block title %}{{ 'Access Request Review' if access_request else 'Item Assessment Review' }}: {{ item.title }} | Indigenous Collections Portal{% endblock %}
 
-{% block page_heading %}{{ item.title }}{% endblock %}
+{% block page_heading %}{{ 'Access Request Review' if access_request else 'Item Assessment Review' }}{% endblock %}
 
 {% block page_subheading %}
-    <p class="mb-0">Review collection information and assess access conditions.</p>
+    <p class="h5 mb-1">{{ item.title }}</p>
+    {% if access_request %}
+        <p class="mb-0">Request #{{ access_request.requestId }} — {{ access_request.fullName }}</p>
+    {% else %}
+        <p class="mb-0">Determine whether this item should be publicly available or restricted.</p>
+    {% endif %}
 {% endblock %}
 
 {% block content %}
@@ -149,7 +154,9 @@
     {% endif %}
     {% endif %}
 
-    <h2 class="h4 mt-4">Record a decision</h2>
+    <h2 class="h4 mt-4">
+        {{ 'Individual access decision' if access_request else 'Item access decision' }}
+    </h2>
     {% if can_decide %}
         {% if access_request %}
             <p>The decision applies only to this requester and does not change the item's access level.</p>
@@ -165,7 +172,13 @@
                 {% for choice in decision_form.decision %}
                     <div class="form-check">
                         {{ choice(class="form-check-input") }}
-                        {{ choice.label(class="form-check-label") }}
+                        <label class="form-check-label" for="{{ choice.id }}">
+                            {% if access_request %}
+                                {{ 'Grant access' if choice.data == 'Approved' else 'Deny access' }}
+                            {% else %}
+                                {{ 'Make item Public' if choice.data == 'Approved' else 'Make item Restricted' }}
+                            {% endif %}
+                        </label>
                     </div>
                 {% endfor %}
                 {% for error in decision_form.decision.errors %}
