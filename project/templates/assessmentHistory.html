@@ -46,7 +46,7 @@
 
     <dt class="col-sm-4">Assessment status</dt>
     <dd class="col-sm-8">
-        <span class="badge text-bg-secondary">Completed</span>
+        <span class="fw-semibold">Completed</span>
     </dd>
 </dl>
 
@@ -56,12 +56,11 @@
 
 {% if comments %}
     {% for c in comments %}
-    <div class="card mb-2">
-        <div class="card-body">
+        <div class="border-bottom pb-3 mb-3">
             <p class="mb-1">
                 <strong>{{ c.fullName }}</strong>
                 <span class="text-muted">
-                    · {{ c.createdDate.strftime('%d %b %Y %H:%M') }}
+                    - {{ c.createdDate.strftime('%d %b %Y %H:%M') }}
                 </span>
             </p>
 
@@ -69,20 +68,14 @@
 
             {% if c.proposedChange %}
                 <p class="mb-1">
-                    <small>
-                        Proposed change: {{ c.proposedChange }}
-                        <span class="badge text-bg-light">{{ c.changeStatus }}</span>
-                    </small>
+                    Proposed change: {{ c.proposedChange }} ({{ c.changeStatus }})
                 </p>
             {% endif %}
 
             {% if c.recommendation %}
-                <span class="badge text-bg-secondary">
-                    Recommends: {{ c.recommendation }}
-                </span>
+                <p class="mb-1">Recommends: {{ c.recommendation }}</p>
             {% endif %}
         </div>
-    </div>
     {% endfor %}
 {% else %}
     <p>No discussion comments were recorded.</p>
@@ -95,9 +88,9 @@
     <dt class="col-sm-4">Outcome</dt>
     <dd class="col-sm-8">
         {% if assessment.decisionType == 'Approved' %}
-            <span class="badge text-bg-success">Approved</span>
+            <span class="fw-semibold text-success-emphasis">Approved</span>
         {% elif assessment.decisionType == 'Rejected' %}
-            <span class="badge text-bg-secondary">Rejected</span>
+            <span class="fw-semibold text-danger-emphasis">Rejected</span>
         {% endif %}
     </dd>
 

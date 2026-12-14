@@ -78,20 +78,23 @@
                     <p>{{ item.description }}</p>
                     <p>
                         {% if item.accessLevel == 'Public' %}
-                            <span class="badge text-bg-success">Public</span>
+                            <span class="fw-semibold text-success-emphasis">Public</span>
                         {% elif item.accessLevel == 'Restricted' %}
-                            <span class="badge text-bg-secondary">Restricted</span>
+                            <span class="fw-semibold">Restricted</span>
                         {% elif item.accessLevel == 'Under Review' %}
-                            <span class="badge text-bg-warning">Under Review</span>
+                            <span class="fw-semibold text-warning-emphasis">Under Review</span>
                         {% endif %}
 
                         {% if item.accessLevel == 'Restricted' %}
                             {% if item.request_status == 'Submitted' %}
-                                <span class="badge text-bg-warning">Request submitted</span>
+                                <br>
+                                <span class="fw-semibold text-warning-emphasis">Request submitted</span>
                             {% elif item.request_status == 'Approved' %}
-                                <span class="badge text-bg-success">Access granted</span>
+                                <br>
+                                <span class="fw-semibold text-success-emphasis">Access granted</span>
                             {% elif item.request_status == 'Rejected' %}
-                                <span class="badge text-bg-secondary">Request rejected</span>
+                                <br>
+                                <span class="fw-semibold text-danger-emphasis">Request rejected</span>
                             {% endif %}
                         {% endif %}
                     </p>
