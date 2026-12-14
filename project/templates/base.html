@@ -38,9 +38,8 @@
 
                 <a class="navbar-brand font-aboreto" href="{{ url_for('main.home') }}">Indigenous Collections Portal</a>
 
-                <button class="navbar-toggler" type="button"
-                    data-bs-toggle="collapse" data-bs-target="#mainNavigation"
-                    aria-controls="mainNavigation" aria-expanded="false"
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" 
+                    data-bs-target="#mainNavigation" aria-controls="mainNavigation" aria-expanded="false"
                     aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
@@ -99,10 +98,18 @@
         {# Main content #}
         <main class="container py-0 font-inter">
 
+            {# Shared page heading #}
+            <div class="full-bleed page-banner">
+                <div class="container py-2">
+                    <h1>{% block page_heading %}{% endblock %}</h1>
+                    {% block page_subheading %}{% endblock %}
+                </div>
+            </div>
+
             {# Flash messages #}
             {% with messages = get_flashed_messages(with_categories=true) %}
                 {% for category, message in messages %}
-                    <div class="alert alert-{{ category }}">
+                    <div class="alert alert-{{ category }} mt-3">
                         {{ message }}
                     </div>
                 {% endfor %}

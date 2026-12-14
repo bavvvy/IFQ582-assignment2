@@ -74,20 +74,17 @@ class SearchForm(FlaskForm):
 # ---------------------------------------------------------------------
 
 # Capture and validate information when adding or editing a collection item
-# Access level is excluded because it can only be changed through a review decision
+# Access level is managed through the assessment process
 # Field lengths match the Item table in the database
 class ItemForm(FlaskForm):
     title = StringField('Title', validators=[DataRequired(message='Enter a title.'), Length(max=150)])
-    description = TextAreaField('Description',
-                                validators=[DataRequired(message='Enter a description.'), Length(max=2000)])
+    description = TextAreaField('Description', validators=[DataRequired(message='Enter a description.'), Length(max=2000)])
     item_type = SelectField('Item type', choices=[('', 'Choose a type')] + [(t, t) for t in ITEM_TYPES],
                             validators=[DataRequired(message='Choose an item type.')])
     creator = StringField('Creator (optional)', validators=[Optional(), Length(max=100)])
-    creation_date = StringField('Creation date (optional, e.g. 1971 or c.1958)',
-                                validators=[Optional(), Length(max=30)])
+    creation_date = StringField('Creation date (optional, e.g. 1971 or c.1958)', validators=[Optional(), Length(max=30)])
     provenance = StringField('Provenance (optional)', validators=[Optional(), Length(max=200)])
-    cultural_group = StringField('Cultural group',
-                                 validators=[DataRequired(message='Enter the cultural group.'), Length(max=100)])
+    cultural_group = StringField('Cultural group', validators=[DataRequired(message='Enter the cultural group.'), Length(max=100)])
     cultural_notes = TextAreaField('Cultural notes (optional)', validators=[Optional(), Length(max=2000)])
     access_conditions = StringField('Access conditions (optional)', validators=[Optional(), Length(max=250)])
     labels = SelectMultipleField('Traditional Knowledge labels (optional)', coerce=int)

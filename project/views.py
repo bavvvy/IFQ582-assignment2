@@ -32,7 +32,7 @@ ITEM_DELETE_ROLES = ('Admin',)
 
 # Roles permitted to view restricted item details and collection images
 # Public items can be viewed by all authenticated users
-FULL_DETAIL_ROLES = ('Admin', 'Library Staff')
+FULL_DETAIL_ROLES = ('Admin', 'Library Staff', 'Community Reviewer')
 IMAGE_ROLES = ('Admin', 'Library Staff', 'Community Reviewer')
 
 
@@ -184,6 +184,7 @@ def home():
 
     items = search_items(form.keyword.data, form.item_type.data, form.cultural_group.data,
                          form.access_level.data, full_access=full_access)
+    
     # Only pass the information needed for the catalogue cards to the template
     cards = [{'itemId': item['itemId'], 'title': item['title'], 'description': item['description'],
               'accessLevel': item['accessLevel'], 'show_image': can_view_item_image(item)} for item in items]
@@ -283,10 +284,7 @@ def item_image(item_id):
 
     image_directory = Path(current_app.static_folder) / 'img'
 
-    response = send_from_directory(
-        image_directory,
-        item['imageFile']
-    )
+    response = send_from_directory(image_directory, item['imageFile'])
 
     # Prevent cached images from being reused after access permissions change
     response.headers['Cache-Control'] = 'private, no-store'
@@ -352,7 +350,8 @@ def add_item():
     status = 400 if form.is_submitted() else 200
     return render_template('itemForm.html', form=form, item=None, heading='Add an item'), status
 
-# Allow Admin and Library Staff to edit collection items without changing their access level
+# Allow Admin and Library Staff to edit collection items
+# Changes require reassessment before public release
 @bp.route('/items/<int:item_id>/edit/', methods=['GET', 'POST'])
 @login_required
 @role_required(*ITEM_EDIT_ROLES)
@@ -365,8 +364,7 @@ def edit_item(item_id):
             'title': item['title'], 'description': item['description'], 'item_type': item['itemType'], 'creator': item['creator'],
             'creation_date': item['creationDate'], 'provenance': item['provenance'],
             'cultural_group': item['culturalGroup'], 'cultural_notes': item['culturalNotes'],
-            'access_conditions': item['accessConditions'],
-            'labels': [label['labelId'] for label in get_item_labels(item_id)]})
+            'access_conditions': item['accessConditions'], 'labels': [label['labelId'] for label in get_item_labels(item_id)]})
     else:
         form = ItemForm()
     form.labels.choices = label_choices()
@@ -376,18 +374,29 @@ def edit_item(item_id):
     if form.validate_on_submit():
         changes = item_from_form(form)
         old_image = None
+
         if form.image.data:
             changes['imageFile'] = save_uploaded_image(form.image.data)
             old_image = item['imageFile']
-        update_item(item_id, changes, form.labels.data)
+
+        try:
+            assessment_id = update_item(item_id, changes, form.labels.data)
+        except Exception:
+            remove_uploaded_image(changes.get('imageFile'))
+            raise
+
         remove_uploaded_image(old_image)
-        # Record the changes in the assessment discussion if a review is open
-        review = get_open_assessment(item_id)
-        if review:
-            add_assessment_comment(review['assessmentId'], session['userId'], session.get('role'),
-                                   'Updated the item details.')
-        flash('Item details saved. The access level has not changed.', 'success')
+
+        if assessment_id is not None:
+            add_assessment_comment(assessment_id, session['userId'], session.get('role'), 'Updated the item details.')
+            flash('Item details saved. The item is Under Review until a decision is recorded.',
+                  'success')
+        
+        else:
+            flash('No changes were made to the item.', 'info')
+
         return redirect(url_for('main.item_details', item_id=item_id))
+
     status = 400 if form.is_submitted() else 200
     return render_template('itemForm.html', form=form, item=item, heading='Edit item'), status
 
@@ -470,8 +479,7 @@ def render_review(item_id, decision_form, status=200, comment_form=None, metadat
     if metadata_form is None:
         metadata_form = MetadataForm(data={'cultural_group': item['culturalGroup'],
             'cultural_notes': item['culturalNotes'], 'access_conditions': item['accessConditions'],
-            'labels': [label['labelId'] for label in labels],
-        })
+            'labels': [label['labelId'] for label in labels],})
     metadata_form.labels.choices = label_choices()
     return render_template('assessmentReview.html', item=item, labels=labels,
                            assessment=assessment, requests=waiting, decision_form=decision_form, start_form=StartReviewForm(),
@@ -505,14 +513,21 @@ def add_comment(item_id):
 def update_metadata(item_id):
     if get_item(item_id) is None:
         abort(404)
+
     form = MetadataForm()
     form.labels.choices = label_choices()
+
     if not form.validate_on_submit():
         return render_review(item_id, DecisionForm(), 400, metadata_form=form)
-    assessment = get_open_assessment(item_id)
-    update_cultural_metadata(item_id, form.cultural_group.data, form.cultural_notes.data, form.access_conditions.data,
-                             form.labels.data, session['userId'], assessment['assessmentId'] if assessment else None)
-    flash('Cultural metadata updated.', 'success')
+
+    assessment_id = update_cultural_metadata(item_id, form.cultural_group.data, form.cultural_notes.data,
+        form.access_conditions.data, form.labels.data, session['userId'])
+
+    if assessment_id is not None:
+        flash('Cultural metadata saved. The item is Under Review until a decision is recorded.', 'success')
+    else:
+        flash('No changes were made to the cultural metadata.', 'info')
+
     return redirect(url_for('main.assessment_review', item_id=item_id))
 
 # Display the assessment review page for a specific collection item

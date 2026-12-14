@@ -5,15 +5,13 @@
 {% extends 'base.html' %}
 {% block title %}Assessment History: {{ assessment.title }} | Indigenous Collections Portal{% endblock %}
 
-{% block content %}
+{% block page_heading %}{{ assessment.title }}{% endblock %}
 
-{# Page heading #}
-<div class="full-bleed page-banner">
-    <div class="container py-2">
-        <h1>{{ assessment.title }}</h1>
-        <p class="mb-0">Historical assessment record.</p>
-    </div>
-</div>
+{% block page_subheading %}
+    <p class="mb-0">Historical assessment record.</p>
+{% endblock %}
+
+{% block content %}
 
 {# Breadcrumb navigation #}
 <nav aria-label="Breadcrumb" class="mt-3">
