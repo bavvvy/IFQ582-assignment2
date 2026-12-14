@@ -1,15 +1,48 @@
-{# Purpose: Confirm deleting a collection item (step 23, Mahmud). Admin only.
-   Shows what else is removed, and blocks deletion while access requests are waiting. #}
+{# Purpose: Collection item deletion confirmation interface.
+   Displays associated records and prevents deletion while access requests are awaiting a decision. #}
 
 {% extends 'base.html' %}
 {% block title %}Delete item | Indigenous Collections Portal{% endblock %}
 
 {% block content %}
 
-<p><a href="{{ url_for('main.item_details', item_id=item.itemId) }}">{{ item.title }}</a> / Delete</p>
-<h1>Delete item</h1>
+{# Page heading #}
+<div class="full-bleed page-banner">
+    <div class="container py-2">
+        <h1>Delete Item</h1>
+        <p class="mb-0">Review and confirm the removal of a collection item.</p>
+    </div>
+</div>
 
-<p>You are about to delete <strong>{{ item.title }}</strong> ({{ item.itemType }}, {{ item.accessLevel }}).</p>
+{# Breadcrumb navigation #}
+<nav aria-label="Breadcrumb" class="mt-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a href="{{ url_for('main.home') }}">Home</a>
+        </li>
+        <li class="breadcrumb-item">
+            <a href="{{ url_for('main.item_details', item_id=item.itemId) }}">
+                {{ item.title }}
+            </a>
+        </li>
+        <li class="breadcrumb-item active" aria-current="page">
+            Delete Item
+        </li>
+    </ol>
+</nav>
+
+{# Item deletion warning #}
+<div class="alert alert-warning">
+    You are about to delete <strong>{{ item.title }}</strong>
+    ({{ item.itemType }},
+    {% if item.accessLevel == 'Public' %}
+        <span class="badge text-bg-success">Public</span>
+    {% elif item.accessLevel == 'Restricted' %}
+        <span class="badge text-bg-secondary">Restricted</span>
+    {% elif item.accessLevel == 'Under Review' %}
+        <span class="badge text-bg-warning">Under Review</span>
+    {% endif %}).
+</div>
 
 {% if summary.waitingRequests %}
     <div class="alert alert-warning">
@@ -29,7 +62,7 @@
         <li>{{ summary.labels }} Traditional Knowledge label link{{ '' if summary.labels == 1 else 's' }}</li>
     </ul>
 
-    <form method="POST" novalidate>
+    <form method="POST" class="mb-4" novalidate>
         {{ form.hidden_tag() }}
         <div class="form-check mb-3">
             {{ form.confirm(class="form-check-input" + (" is-invalid" if form.confirm.errors else "")) }}
@@ -38,8 +71,12 @@
                 <div class="invalid-feedback d-block">{{ error }}</div>
             {% endfor %}
         </div>
-        {{ form.submit(class="btn btn-danger") }}
-        <a href="{{ url_for('main.item_details', item_id=item.itemId) }}" class="btn btn-outline-secondary">Cancel</a>
+         {# Form actions #}
+        <div class="d-flex flex-wrap gap-2">
+            {{ form.submit(class="btn btn-danger") }}
+            <a href="{{ url_for('main.item_details', item_id=item.itemId) }}"
+                class="btn btn-outline-secondary">Cancel</a>
+        </div>
     </form>
 {% endif %}
 
