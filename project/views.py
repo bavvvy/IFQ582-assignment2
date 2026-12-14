@@ -12,7 +12,8 @@ from .models import (get_items, get_item, get_item_labels, get_user_by_email, cr
                      get_decision_history, get_labels, update_cultural_metadata, update_user_role,
                      create_access_request, has_open_request, get_requests_by_user,
                      search_items, get_item_types, get_cultural_groups,
-                     create_item, update_item, delete_item, get_item_delete_summary)
+                     create_item, update_item, delete_item, get_item_delete_summary,
+                     get_completed_assessments, get_completed_assessment, get_assessment_requests)
 from .forms import (LoginForm, LogoutForm, RegisterForm, UserAdministrationForm, DecisionForm,
                     StartReviewForm, CommentForm, MetadataForm, AccessRequestForm, SearchForm,
                     ItemForm, DeleteItemForm)
@@ -184,18 +185,13 @@ def home():
     items = search_items(form.keyword.data, form.item_type.data, form.cultural_group.data,
                          form.access_level.data, full_access=full_access)
     # Only pass the information needed for the catalogue cards to the template
-    cards = [{'itemId': item['itemId'],
-              'title': item['title'],
-              'description': item['description'],
-              'accessLevel': item['accessLevel'],
-              'show_image': can_view_item_image(item)} for item in items]
+    cards = [{'itemId': item['itemId'], 'title': item['title'], 'description': item['description'],
+              'accessLevel': item['accessLevel'], 'show_image': can_view_item_image(item)} for item in items]
     searched = any(request.args.get(name) for name in ('keyword', 'item_type', 'cultural_group', 'access_level'))
-    
-    return render_template('home.html', form=form, items=cards,
-                       searched=searched,
+
+    return render_template('home.html', form=form, items=cards, searched=searched,
                        public_highlights=sorted(search_items(access_level='Public'),
-                         key=lambda item: item['itemId'],
-                         reverse=True)[:5])
+                         key=lambda item: item['itemId'], reverse=True)[:5])
 
 
 # ---------------------------------------------------------------------
@@ -218,9 +214,7 @@ def item_details(item_id):
         labels = get_item_labels(item_id)
     else:
         # Only pass non-sensitive information to the template for users without full access
-        item = {'itemId': item['itemId'],
-                'title': item['title'],
-                'accessLevel': item['accessLevel'],
+        item = {'itemId': item['itemId'], 'title': item['title'], 'accessLevel': item['accessLevel'],
                 'description': item['description'],}
         labels = []
 
@@ -262,21 +256,16 @@ def item_details(item_id):
                 flash('You already have a pending request for this item.', 'warning')
 
             else:
-                create_access_request(
-                    item_id=item_id,
-                    user_id=user_id,
-                    purpose=form.purpose.data,
-                    contact_phone=form.contact_phone.data,
-                    preferred_date=form.preferred_date.data
-                )
+                create_access_request(item_id=item_id, user_id=user_id, purpose=form.purpose.data,
+                    contact_phone=form.contact_phone.data, preferred_date=form.preferred_date.data)
 
                 flash('Your access request has been submitted successfully.', 'success')
 
             return redirect(url_for('main.item_details', item_id=item_id))
 
-    return render_template('itemDetails.html', item=item, labels=labels,
-                           can_view_full=can_view_full, can_request_access=can_request_access,
-                           form=form, latest_request=latest_request, pending_request=pending_request)
+    return render_template('itemDetails.html', item=item, labels=labels, can_view_full=can_view_full,
+                           can_request_access=can_request_access, form=form, latest_request=latest_request,
+                           pending_request=pending_request)
 
 # Serve collection images after checking the user's access permissions
 @bp.route('/item-image/<int:item_id>/')
@@ -334,15 +323,10 @@ def blank_to_none(value):
 
 # Convert submitted form values into a dictionary for database operations
 def item_from_form(form):
-    return {'title': form.title.data.strip(),
-            'description': form.description.data.strip(),
-            'itemType': form.item_type.data,
-            'creator': blank_to_none(form.creator.data),
-            'creationDate': blank_to_none(form.creation_date.data),
-            'provenance': blank_to_none(form.provenance.data),
-            'culturalGroup': form.cultural_group.data.strip(),
-            'culturalNotes': blank_to_none(form.cultural_notes.data),
-            'accessConditions': blank_to_none(form.access_conditions.data)}
+    return {'title': form.title.data.strip(), 'description': form.description.data.strip(), 'itemType': form.item_type.data,
+            'creator': blank_to_none(form.creator.data), 'creationDate': blank_to_none(form.creation_date.data),
+            'provenance': blank_to_none(form.provenance.data), 'culturalGroup': form.cultural_group.data.strip(),
+            'culturalNotes': blank_to_none(form.cultural_notes.data), 'accessConditions': blank_to_none(form.access_conditions.data)}
 
 # Allow Admin and Library Staff to add collection items
 # New items enter review before they can be made Public
@@ -378,8 +362,7 @@ def edit_item(item_id):
         abort(404)
     if request.method == 'GET':
         form = ItemForm(data={
-            'title': item['title'], 'description': item['description'],
-            'item_type': item['itemType'], 'creator': item['creator'],
+            'title': item['title'], 'description': item['description'], 'item_type': item['itemType'], 'creator': item['creator'],
             'creation_date': item['creationDate'], 'provenance': item['provenance'],
             'cultural_group': item['culturalGroup'], 'cultural_notes': item['culturalNotes'],
             'access_conditions': item['accessConditions'],
@@ -438,7 +421,8 @@ def remove_item(item_id):
 # Assessments and review decisions
 # ---------------------------------------------------------------------
 
-# Display the review queue and collection items available for assessment
+# Display the review queue, collection items available for assessment
+# and completed assessment history
 @bp.route('/item-assessment/')
 @login_required
 @role_required(*ASSESSMENT_ROLES)
@@ -446,8 +430,24 @@ def item_assessment():
     assessments = get_open_assessments()
     under_review = {a['itemId'] for a in assessments}
     other_items = [item for item in get_items() if item['itemId'] not in under_review]
-    return render_template('assessmentQueue.html', assessments=assessments,
-                           other_items=other_items, start_form=StartReviewForm())
+    completed_assessments = get_completed_assessments()
+
+    return render_template('assessmentQueue.html', assessments=assessments, other_items=other_items,
+                           completed_assessments=completed_assessments, start_form=StartReviewForm())
+
+# Display a completed assessment, including associated access requests,
+# discussion comments and the final decision in a read-only interface
+@bp.route('/item-assessment/history/<int:assessment_id>/')
+@login_required
+@role_required(*ASSESSMENT_ROLES)
+def assessment_history(assessment_id):
+    assessment = get_completed_assessment(assessment_id)
+
+    if assessment is None:
+        abort(404)
+
+    return render_template('assessmentHistory.html', assessment=assessment, requests=get_assessment_requests(assessment_id),
+                           comments=get_assessment_comments(assessment_id))
 
 # Prepare the assessment review page, including requests, comments and decision history
 # Reuse submitted forms when validation errors need to be displayed
@@ -468,22 +468,16 @@ def render_review(item_id, decision_form, status=200, comment_form=None, metadat
     if comment_form is None:
         comment_form = CommentForm()
     if metadata_form is None:
-        metadata_form = MetadataForm(data={
-            'cultural_group': item['culturalGroup'],
-            'cultural_notes': item['culturalNotes'],
-            'access_conditions': item['accessConditions'],
+        metadata_form = MetadataForm(data={'cultural_group': item['culturalGroup'],
+            'cultural_notes': item['culturalNotes'], 'access_conditions': item['accessConditions'],
             'labels': [label['labelId'] for label in labels],
         })
     metadata_form.labels.choices = label_choices()
     return render_template('assessmentReview.html', item=item, labels=labels,
-                           assessment=assessment, requests=waiting,
-                           decision_form=decision_form, start_form=StartReviewForm(),
-                           can_decide=session.get('role') in DECISION_ROLES,
-                           comments=comments, comment_form=comment_form,
-                           history=get_decision_history(item_id),
-                           metadata_form=metadata_form,
-                           can_comment=session.get('role') in COMMENT_ROLES,
-                           can_edit_metadata=session.get('role') in METADATA_ROLES), status
+                           assessment=assessment, requests=waiting, decision_form=decision_form, start_form=StartReviewForm(),
+                           can_decide=session.get('role') in DECISION_ROLES, comments=comments, comment_form=comment_form,
+                           history=get_decision_history(item_id), metadata_form=metadata_form,
+                           can_comment=session.get('role') in COMMENT_ROLES, can_edit_metadata=session.get('role') in METADATA_ROLES), status
 
 # Allow authorised users to contribute to an open assessment discussion
 @bp.route('/item-assessment/<int:item_id>/comment/', methods=['POST'])
@@ -500,8 +494,7 @@ def add_comment(item_id):
     if not form.validate_on_submit():
         return render_review(item_id, DecisionForm(), 400, comment_form=form)
     add_assessment_comment(assessment['assessmentId'], session['userId'], session.get('role'),
-                           form.comment_text.data, form.proposed_change.data,
-                           form.recommendation.data)
+                           form.comment_text.data, form.proposed_change.data, form.recommendation.data)
     flash('Comment added.', 'success')
     return redirect(url_for('main.assessment_review', item_id=item_id))
 
@@ -517,9 +510,8 @@ def update_metadata(item_id):
     if not form.validate_on_submit():
         return render_review(item_id, DecisionForm(), 400, metadata_form=form)
     assessment = get_open_assessment(item_id)
-    update_cultural_metadata(item_id, form.cultural_group.data, form.cultural_notes.data,
-                             form.access_conditions.data, form.labels.data, session['userId'],
-                             assessment['assessmentId'] if assessment else None)
+    update_cultural_metadata(item_id, form.cultural_group.data, form.cultural_notes.data, form.access_conditions.data,
+                             form.labels.data, session['userId'], assessment['assessmentId'] if assessment else None)
     flash('Cultural metadata updated.', 'success')
     return redirect(url_for('main.assessment_review', item_id=item_id))
 
@@ -564,8 +556,7 @@ def decide(item_id):
 
     try:
         record_decision(item_id, assessment['assessmentId'], session['userId'],
-                        form.decision.data, form.rationale.data,
-                        form.conditions.data, form.valid_until.data)
+                        form.decision.data, form.rationale.data, form.conditions.data, form.valid_until.data)
     except ValueError as error:
         flash(str(error), 'danger')
         return redirect(url_for('main.assessment_review', item_id=item_id))
