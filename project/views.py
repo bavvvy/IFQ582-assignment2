@@ -29,6 +29,7 @@ COMMENT_ROLES = ('Admin', 'Community Reviewer', 'Library Staff')
 METADATA_ROLES = ('Admin', 'Community Reviewer')
 ITEM_EDIT_ROLES = ('Admin', 'Library Staff')
 ITEM_DELETE_ROLES = ('Admin',)
+REQUEST_ROLES = ('Admin', 'Community Reviewer', 'Library Staff')
 
 # Roles permitted to view restricted item details and collection images
 # Public items can be viewed by all authenticated users
@@ -422,8 +423,30 @@ def remove_item(item_id):
         flash('"%s" has been deleted.' % item['title'], 'success')
         return redirect(url_for('main.home'))
     status = 400 if form.is_submitted() else 200
-    return render_template('itemDelete.html', item=item, form=form,
-                           summary=get_item_delete_summary(item_id)), status
+    return render_template('itemDelete.html', item=item, form=form, summary=get_item_delete_summary(item_id)), status
+
+
+# ---------------------------------------------------------------------
+# Access requests
+# ---------------------------------------------------------------------
+
+# Display all access requests with optional status filtering
+@bp.route('/requests/')
+@login_required
+@role_required(*REQUEST_ROLES)
+def access_requests():
+    status = request.args.get('status', 'All')
+    statuses = ('All', 'Submitted', 'Approved', 'Rejected')
+
+    if status not in statuses:
+        status = 'All'
+
+    requests = get_all_requests()
+
+    if status != 'All':
+        requests = [r for r in requests if r['status'] == status]
+
+    return render_template('requests.html', requests=requests, selected_status=status, statuses=statuses)
 
 
 # ---------------------------------------------------------------------
