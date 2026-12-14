@@ -194,7 +194,9 @@ def home():
     
     # Only pass the information needed for the catalogue cards to the template
     cards = [{'itemId': item['itemId'], 'title': item['title'], 'description': item['description'],
-              'accessLevel': item['accessLevel'], 'show_image': can_view_item_image(item)} for item in items]
+          'accessLevel': item['accessLevel'],
+          'show_image': can_view_item_image(item),
+          'has_image': bool(item['imageFile']) if can_view_item_image(item) else False} for item in items]
     if session.get('role') == 'Public User':
         request_statuses = {}
         for r in get_requests_by_user(session['userId']):

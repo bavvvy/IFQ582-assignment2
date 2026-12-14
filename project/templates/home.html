@@ -62,15 +62,24 @@
         {% for item in items %}
 
             <article class="card d-flex flex-column mx-2 collection-card">
-                {% if item.show_image %}
-
-                    <img class="card-img-top"
-                        src="{{ url_for('main.item_image', item_id=item.itemId) }}"
-                        alt="{{ item.title }}">
-                {% else %}
+           
+                {% if not item.show_image %}
                     <img class="card-img-top"
                         src="{{ url_for('static', filename='img/restricted-item.svg') }}"
                         alt="Image not shown online for this item">
+
+                {% elif item.has_image %}
+                    <img class="card-img-top"
+                        src="{{ url_for('main.item_image', item_id=item.itemId) }}"
+                        alt="{{ item.title }}">
+
+                {% else %}
+                    <div class="card-img-top border-bottom d-flex flex-column
+                                align-items-center justify-content-center text-muted"
+                        style="min-height: 130px;">
+                        <i class="bi bi-image fs-1"></i>
+                        <p class="mb-0">No image available</p>
+                    </div>
                 {% endif %}
 
                 <div class="card-body">
@@ -155,9 +164,10 @@
                                             alt="{{ highlight.title }}"
                                             class="d-block img-fluid">
                                     {% else %}
-                                        <img src="{{ url_for('static', filename='img/restricted-item.svg') }}"
-                                            alt="Image not shown online for this item"
-                                            class="d-block img-fluid">
+                                        <div class="border rounded p-4 text-center text-muted">
+                                            <i class="bi bi-image fs-1"></i>
+                                            <p class="mb-0">No image available</p>
+                                        </div>
                                     {% endif %}
                                 </a>
                             </td>

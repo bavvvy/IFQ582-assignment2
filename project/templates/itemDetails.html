@@ -42,8 +42,15 @@
 {% if can_view_full %}
     <div class="row g-4 mb-4">
         <div class="col-md-6">
-            <img src="{{ url_for('main.item_image', item_id=item.itemId) }}"
-                class="img-fluid rounded" alt="{{ item.title }}">
+            {% if item.imageFile %}
+                <img src="{{ url_for('main.item_image', item_id=item.itemId) }}"
+                    class="img-fluid rounded" alt="{{ item.title }}">
+            {% else %}
+                <div class="border rounded p-5 text-center text-muted">
+                    <i class="bi bi-image fs-1"></i>
+                    <p class="mb-0 mt-2">No image available</p>
+                </div>
+            {% endif %}
         </div>
         <div class="col-md-6">
             <dl>
