@@ -12,36 +12,34 @@
 
 {% block content %}
 
-{# Current user and collection actions #}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
-    <p class="text-muted mb-0">
-        Signed in as {{ session.get('fullName') }} ({{ session.get('role') }})
-    </p>
+{# Access level filter and collection actions #}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 mb-3">
+
+    <form method="GET" action="{{ url_for('main.item_assessment') }}">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <label for="access_level" class="form-label mb-0">Current access level:</label>
+
+            <select name="access_level" id="access_level" class="form-select w-auto">
+                {% for level in access_levels %}
+                    <option value="{{ level }}" {% if level == selected_access_level %}selected{% endif %}>
+                        {{ level }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <button type="submit" class="btn btn-dark">Apply filter</button>
+
+            <a href="{{ url_for('main.item_assessment') }}"
+               class="btn btn-secondary">Clear filter</a>
+        </div>
+    </form>
 
     {% if session.get('role') in ['Admin', 'Library Staff'] %}
-        <a href="{{ url_for('main.add_item') }}" class="btn btn-personalized">Add an item</a>
+        <a href="{{ url_for('main.add_item') }}"
+           class="btn btn-personalized">Add an item</a>
     {% endif %}
+
 </div>
-
-{# Access level filter #}
-<form method="GET" action="{{ url_for('main.item_assessment') }}" class="mt-4 mb-3">
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        <label for="access_level" class="form-label mb-0">Current access level:</label>
-
-        <select name="access_level" id="access_level" class="form-select w-auto">
-            {% for level in access_levels %}
-                <option value="{{ level }}" {% if level == selected_access_level %}selected{% endif %}>
-                    {{ level }}
-                </option>
-            {% endfor %}
-        </select>
-
-        <button type="submit" class="btn btn-dark">Apply filter</button>
-
-        <a href="{{ url_for('main.item_assessment') }}"
-           class="btn btn-secondary">Clear filter</a>
-    </div>
-</form>
 
 {# Items awaiting review #}
 <h2 class="h4 mt-4">Review queue</h2>
