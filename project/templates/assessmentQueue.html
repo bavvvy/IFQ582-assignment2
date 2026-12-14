@@ -100,11 +100,11 @@
                 <td>{{ item.itemType }}</td>
                 <td>
                     {% if item.accessLevel == 'Public' %}
-                        <span class="badge text-bg-success">Public</span>
+                        <span class="fw-semibold text-success-emphasis">Public</span>
                     {% elif item.accessLevel == 'Restricted' %}
-                        <span class="badge text-bg-secondary">Restricted</span>
+                        <span class="fw-semibold">Restricted</span>
                     {% elif item.accessLevel == 'Under Review' %}
-                        <span class="badge text-bg-warning">Under Review</span>
+                        <span class="fw-semibold text-warning-emphasis">Under Review</span>
                     {% endif %}
                 </td>
                 <td>
@@ -151,18 +151,18 @@
                 <td>{{ a.decidedByName }}</td>
                 <td>
                     {% if a.decisionType == 'Approved' %}
-                        <span class="badge text-bg-success">Approved</span>
+                        <span class="fw-semibold text-success-emphasis">Approved</span>
                     {% elif a.decisionType == 'Rejected' %}
-                        <span class="badge text-bg-secondary">Rejected</span>
+                        <span class="fw-semibold text-danger-emphasis">Rejected</span>
                     {% endif %}
                 </td>
                 <td>
                     {% if a.accessLevel == 'Public' %}
-                        <span class="badge text-bg-success">Public</span>
+                        <span class="fw-semibold text-success-emphasis">Public</span>
                     {% elif a.accessLevel == 'Restricted' %}
-                        <span class="badge text-bg-secondary">Restricted</span>
+                        <span class="fw-semibold">Restricted</span>
                     {% elif a.accessLevel == 'Under Review' %}
-                        <span class="badge text-bg-warning">Under Review</span>
+                        <span class="fw-semibold text-warning-emphasis">Under Review</span>
                     {% endif %}
                 </td>
                 <td>

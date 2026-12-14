@@ -48,24 +48,24 @@
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
 
     {% if item.accessLevel == 'Public' %}
-        <span class="badge text-bg-success">Public</span>
+        <span class="fw-semibold text-success-emphasis">Public</span>
     {% elif item.accessLevel == 'Restricted' %}
-        <span class="badge text-bg-secondary">Restricted</span>
+        <span class="fw-semibold">Restricted</span>
     {% elif item.accessLevel == 'Under Review' %}
-        <span class="badge text-bg-warning">Under Review</span>
+        <span class="fw-semibold text-warning-emphasis">Under Review</span>
     {% endif %}
 
     {% if access_request %}
-        <span class="badge text-bg-secondary">Request #{{ access_request.requestId }}: {{ access_request.status }}</span>
+        <span class="fw-normal">Request #{{ access_request.requestId }}: {{ access_request.status }}</span>
     {% elif assessment %}
-        <span class="badge text-bg-warning">
+        <span class="fw-normal">
             Review open since {{ assessment.openedDate.strftime('%d %b %Y') if assessment.openedDate else '' }}
         </span>
         <span class="text-muted">
             Reviewer: {{ assessment.reviewerName or 'Not assigned' }}
         </span>
     {% else %}
-        <span class="badge text-bg-light">No open review</span>
+        <span class="fw-normal">No open review</span>
     {% endif %}
 
 </div>
@@ -93,20 +93,25 @@
             <dt class="col-sm-4">Access level</dt>
                 <dd class="col-sm-8">
                     {% if item.accessLevel == 'Public' %}
-                        <span class="badge text-bg-success">Public</span>
+                        <span class="fw-semibold text-success-emphasis">Public</span>
                     {% elif item.accessLevel == 'Restricted' %}
-                        <span class="badge text-bg-secondary">Restricted</span>
+                        <span class="fw-semibold">Restricted</span>
                     {% elif item.accessLevel == 'Under Review' %}
-                        <span class="badge text-bg-warning">Under Review</span>
+                        <span class="fw-semibold text-warning-emphasis">Under Review</span>
                     {% endif %}
                 </dd>
             <dt class="col-sm-4">Traditional Knowledge labels</dt>
             <dd class="col-sm-8">
-                {% for label in labels %}
-                    <span class="badge text-bg-info me-1" title="{{ label.labelDescription }}">{{ label.labelName }}</span>
-                {% else %}
-                    No labels assigned
-                {% endfor %}
+                <ul class="mb-0">
+                    {% for label in labels %}
+                        <li>
+                            <strong>{{ label.labelName }}</strong>
+                            - {{ label.labelDescription }}
+                        </li>
+                    {% else %}
+                        <li>No cultural labels assigned.</li>
+                    {% endfor %}
+                </ul>
             </dd>
         </dl>
     </div>
@@ -238,22 +243,26 @@
 <h2 class="h4 mt-5">Discussion</h2>
 {% if comments %}
     {% for c in comments %}
-    <div class="card mb-2">
-        <div class="card-body">
+        <div class="border-bottom pb-3 mb-3">
             <p class="mb-1">
                 <strong>{{ c.fullName }}</strong>
-                <span class="text-muted">({{ c.role }}) · {{ c.createdDate.strftime('%d %b %Y %H:%M') if c.createdDate else '' }}</span>
+                <span class="text-muted">
+                    ({{ c.role }}) - {{ c.createdDate.strftime('%d %b %Y %H:%M') if c.createdDate else '' }}
+                </span>
             </p>
+
             <p class="mb-1">{{ c.commentText }}</p>
+
             {% if c.proposedChange %}
-                <p class="mb-1"><small>Proposed change: {{ c.proposedChange }}
-                    <span class="badge text-bg-light">{{ c.changeStatus }}</span></small></p>
+                <p class="mb-1">
+                    Proposed change: {{ c.proposedChange }} ({{ c.changeStatus }})
+                </p>
             {% endif %}
+
             {% if c.recommendation %}
-                <span class="badge text-bg-secondary">Recommends: {{ c.recommendation }}</span>
+                <p class="mb-1">Recommends: {{ c.recommendation }}</p>
             {% endif %}
         </div>
-    </div>
     {% endfor %}
 {% else %}
     <p>No comments yet.</p>
@@ -319,9 +328,9 @@
                 <td>{{ d.decisionDate.strftime('%d %b %Y') if d.decisionDate else '' }}</td>
                 <td>
                     {% if d.decisionType == 'Approved' %}
-                        <span class="badge text-bg-success">Approved</span>
+                        <span class="fw-semibold text-success-emphasis">Approved</span>
                     {% elif d.decisionType == 'Rejected' %}
-                        <span class="badge text-bg-secondary">Rejected</span>
+                        <span class="fw-semibold text-danger-emphasis">Rejected</span>
                     {% else %}
                         {{ d.decisionType }}
                     {% endif %}

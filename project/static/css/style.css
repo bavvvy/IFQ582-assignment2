@@ -9,7 +9,7 @@ body {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    background-color: #f7d9a1;
+    background-color: #faedd5;
 }
 
 main {
@@ -42,6 +42,18 @@ footer {
         font-size: 0.85rem;
         white-space: normal;
         max-width: 75%;
+    }
+}
+
+@media (min-width: 1200px) {
+    .navbar-brand {
+        font-size: 1.1rem;
+    }
+
+    .navbar .nav-link,
+    .navbar .navbar-text {
+        font-size: 0.9rem;
+        white-space: nowrap;
     }
 }
 
@@ -127,7 +139,7 @@ div.scrollmenu a {
     position: sticky;
     top: 0;
     z-index: 2;
-    background-color: #f7d9a1;
+    background-color: #faedd5;
 }
 
 /* ---------------------------------------------------------------------
@@ -136,20 +148,20 @@ div.scrollmenu a {
 
 .btn-personalized {
     color: white;
-    background-color: #EB5848;
-    border-color: #EB5848;
+    background-color: #466b5d;
+    border-color: #466b5d;
 }
 
 .btn-personalized:hover {
     color: white;
-    background-color: #f07959;
-    border-color: #f07959;
+    background-color: #365448;
+    border-color: #365448;
 }
 
 .btn-personalized:active {
     color: white;
-    background-color: #f07959;
-    border-color: #f07959;
+    background-color: #365448;
+    border-color: #365448;
 }
 
 /* ---------------------------------------------------------------------
@@ -157,7 +169,7 @@ div.scrollmenu a {
    --------------------------------------------------------------------- */
 
 .page-banner {
-    background-color: #e8793c;
+    background-color: #b85c2d;
     color: white;
 }
 
@@ -181,7 +193,7 @@ div.scrollmenu a {
 }
 
 .collection-card-link {
-    background-color: #88a096;
+    background-color: #5d796e;
     color: white;
 }
 
