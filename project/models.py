@@ -283,8 +283,10 @@ def update_item(item_id, item, label_ids=None):
 # Retrieve the number of related records that would be removed when deleting an item
 def get_item_delete_summary(item_id):
     cursor = database.connection.cursor()
-    cursor.execute(""" SELECT (SELECT COUNT(*) FROM AccessRequest WHERE itemId = %s AND status = 'Submitted') AS waitingRequests,
-      (SELECT COUNT(*) FROM AccessRequest WHERE itemId = %s) AS requests,
+    cursor.execute(""" SELECT (SELECT COUNT(*) FROM AccessRequest JOIN Assessment ON Assessment.assessmentId = AccessRequest.assessmentId
+        WHERE Assessment.itemId = %s AND AccessRequest.status = 'Submitted') AS waitingRequests,
+      (SELECT COUNT(*) FROM AccessRequest JOIN Assessment ON Assessment.assessmentId = AccessRequest.assessmentId
+        WHERE Assessment.itemId = %s) AS requests,
       (SELECT COUNT(*) FROM Assessment WHERE itemId = %s) AS reviews,
       (SELECT COUNT(*) FROM AssessmentComment JOIN Assessment ON Assessment.assessmentId = AssessmentComment.assessmentId
         WHERE Assessment.itemId = %s) AS comments,
@@ -303,7 +305,8 @@ def delete_item(item_id):
     try:
         # Lock the matching request records while checking for outstanding requests
         cursor.execute(""" SELECT COUNT(*) AS waiting FROM AccessRequest
-        WHERE itemId = %s AND status = 'Submitted' FOR UPDATE """, (item_id,))
+        JOIN Assessment ON Assessment.assessmentId = AccessRequest.assessmentId
+        WHERE Assessment.itemId = %s AND AccessRequest.status = 'Submitted' FOR UPDATE """, (item_id,))
         waiting = cursor.fetchone()['waiting']
         if waiting:
             raise ValueError('This item has %d waiting access request%s. Record a decision on its '
@@ -324,58 +327,122 @@ def delete_item(item_id):
 # Access requests
 # ---------------------------------------------------------------------
 
-# Check whether the user already has an outstanding access request for the item
+# Check whether the user already has an outstanding request for the item
 def has_open_request(user_id, item_id):
     cursor = database.connection.cursor()
-    cursor.execute(""" SELECT requestId FROM AccessRequest
-    WHERE userId = %s AND itemId = %s AND status = 'Submitted' """, (user_id, item_id))
+    cursor.execute(""" SELECT AccessRequest.requestId FROM AccessRequest
+    JOIN Assessment ON Assessment.assessmentId = AccessRequest.assessmentId
+    WHERE AccessRequest.userId = %s AND Assessment.itemId = %s
+    AND AccessRequest.status = 'Submitted' """, (user_id, item_id))
     row = cursor.fetchone()
     cursor.close()
     return row is not None
 
-# Create an access request and open an assessment if one does not already exist
-# Link the request to the assessment so it can be traced to the eventual decision
+
+# Check whether the user has approved access to the item
+def has_approved_request(user_id, item_id):
+    cursor = database.connection.cursor()
+    cursor.execute(""" SELECT AccessRequest.requestId FROM AccessRequest
+    JOIN Assessment ON Assessment.assessmentId = AccessRequest.assessmentId
+    WHERE AccessRequest.userId = %s AND Assessment.itemId = %s
+    AND AccessRequest.status = 'Approved' """, (user_id, item_id))
+    row = cursor.fetchone()
+    cursor.close()
+    return row is not None
+
+
+# Create an individual access request and its own assessment
+# The item's general access status remains unchanged
 def create_access_request(item_id, user_id, purpose, contact_phone=None, preferred_date=None):
     cursor = database.connection.cursor()
     try:
-        assessment_id = open_assessment_with_cursor(cursor, item_id)
-        cursor.execute(""" INSERT INTO AccessRequest (itemId, userId, assessmentId, contactPhone, purpose, preferredDate, submittedDate, status)
-        VALUES (%s, %s, %s, %s, %s, %s, NOW(), 'Submitted') """,
-        (item_id, user_id, assessment_id, contact_phone or None, purpose.strip(), preferred_date or None))
+        # Confirm that the item is Restricted and lock it during submission
+        cursor.execute(""" SELECT accessLevel FROM Item
+        WHERE itemId = %s FOR UPDATE """, (item_id,))
+        item = cursor.fetchone()
+
+        if item is None or item['accessLevel'] != 'Restricted':
+            raise ValueError('This item is not available for access requests.')
+
+        # Prevent duplicate pending or approved requests
+        cursor.execute(""" SELECT AccessRequest.requestId FROM AccessRequest
+        JOIN Assessment ON Assessment.assessmentId = AccessRequest.assessmentId
+        WHERE AccessRequest.userId = %s AND Assessment.itemId = %s
+        AND AccessRequest.status IN ('Submitted', 'Approved') """,
+        (user_id, item_id))
+
+        if cursor.fetchone() is not None:
+            raise ValueError('You already have a pending or approved request for this item.')
+
+        # Create a separate assessment for this request
+        cursor.execute(""" INSERT INTO Assessment (itemId, openedDate, status) VALUES (%s, NOW(), 'In review') """, (item_id,))
+        assessment_id = cursor.lastrowid
+
+        # Create the access request
+        cursor.execute(""" INSERT INTO AccessRequest (userId, assessmentId, contactPhone, purpose,
+         preferredDate, submittedDate, status) VALUES (%s, %s, %s, %s, %s, NOW(), 'Submitted') """,
+        (user_id, assessment_id, contact_phone or None,
+         purpose.strip(), preferred_date or None))
+
         request_id = cursor.lastrowid
+
         database.connection.commit()
         return request_id
+
     except Exception:
         database.connection.rollback()
         raise
+
     finally:
         cursor.close()
 
-# Retrieve a user's access requests and any associated review decisions
-# Decision details remain empty while the request is awaiting a decision
+
+# Retrieve a user's access requests and associated decisions
 def get_requests_by_user(user_id):
     cursor = database.connection.cursor()
-    cursor.execute(""" SELECT AccessRequest.*, Item.title, AccessDecision.decisionType, AccessDecision.decisionDate
-    FROM AccessRequest JOIN Item ON Item.itemId = AccessRequest.itemId
-    LEFT JOIN AccessDecision ON AccessDecision.assessmentId = AccessRequest.assessmentId
-    WHERE AccessRequest.userId = %s ORDER BY AccessRequest.submittedDate DESC """, (user_id,))
+    cursor.execute(""" SELECT AccessRequest.*, Assessment.itemId, Item.title, AccessDecision.decisionType,
+           AccessDecision.decisionDate FROM AccessRequest
+    JOIN Assessment ON Assessment.assessmentId = AccessRequest.assessmentId
+    JOIN Item ON Item.itemId = Assessment.itemId LEFT JOIN AccessDecision
+        ON AccessDecision.assessmentId = Assessment.assessmentId
+    WHERE AccessRequest.userId = %s ORDER BY AccessRequest.submittedDate DESC,
+             AccessRequest.requestId DESC """, (user_id,))
     requests = cursor.fetchall()
     cursor.close()
     return requests
 
-# Retrieve all access requests, including item, requester, assessment and decision details
+
+# Retrieve all individual access requests
 def get_all_requests():
     cursor = database.connection.cursor()
-    cursor.execute(""" SELECT AccessRequest.*, Item.title, AppUser.fullName, AppUser.email,
-           Assessment.status AS assessmentStatus, AccessDecision.decisionType, AccessDecision.decisionDate
-    FROM AccessRequest JOIN Item ON Item.itemId = AccessRequest.itemId
+    cursor.execute(""" SELECT AccessRequest.*, Assessment.itemId, Item.title, Item.accessLevel,
+           AppUser.fullName, AppUser.email, Assessment.status AS assessmentStatus,
+           AccessDecision.decisionType, AccessDecision.decisionDate
+    FROM AccessRequest JOIN Assessment ON Assessment.assessmentId = AccessRequest.assessmentId
+    JOIN Item ON Item.itemId = Assessment.itemId
     JOIN AppUser ON AppUser.userId = AccessRequest.userId
-    LEFT JOIN Assessment ON Assessment.assessmentId = AccessRequest.assessmentId AND Assessment.itemId = AccessRequest.itemId
     LEFT JOIN AccessDecision ON AccessDecision.assessmentId = Assessment.assessmentId
     ORDER BY AccessRequest.submittedDate DESC, AccessRequest.requestId DESC """)
     requests = cursor.fetchall()
     cursor.close()
     return requests
+
+
+# Retrieve a specific individual access request for assessment
+def get_access_request(request_id):
+    cursor = database.connection.cursor()
+    cursor.execute(""" SELECT AccessRequest.*, Assessment.itemId, Assessment.openedDate, Assessment.reviewerId,
+           Assessment.status AS assessmentStatus, Item.title, Item.accessLevel, AppUser.fullName, AppUser.email,
+           AccessDecision.decisionType, AccessDecision.conditions, AccessDecision.rationale, AccessDecision.decisionDate,
+           DecisionMaker.fullName AS decidedByName
+    FROM AccessRequest JOIN Assessment ON Assessment.assessmentId = AccessRequest.assessmentId
+    JOIN Item ON Item.itemId = Assessment.itemId JOIN AppUser ON AppUser.userId = AccessRequest.userId
+    LEFT JOIN AccessDecision ON AccessDecision.assessmentId = Assessment.assessmentId
+    LEFT JOIN AppUser AS DecisionMaker ON DecisionMaker.userId = AccessDecision.decidedBy
+    WHERE AccessRequest.requestId = %s """, (request_id,))
+    request = cursor.fetchone()
+    cursor.close()
+    return request
 
 
 # ---------------------------------------------------------------------
@@ -385,8 +452,9 @@ def get_all_requests():
 # Retrieve an existing assessment or open a new one if required
 # Use the caller's cursor so this can form part of a larger transaction
 def open_assessment_with_cursor(cursor, item_id, reviewer_id=None):
-    cursor.execute(""" SELECT assessmentId FROM Assessment
-    WHERE itemId = %s AND status = 'In review' ORDER BY assessmentId DESC LIMIT 1 """, (item_id,))
+    cursor.execute(""" SELECT assessmentId FROM Assessment WHERE itemId = %s AND status = 'In review'
+    AND NOT EXISTS (SELECT 1 FROM AccessRequest WHERE AccessRequest.assessmentId = Assessment.assessmentId)
+    ORDER BY assessmentId DESC LIMIT 1 """, (item_id,))
     row = cursor.fetchone()
     if row is not None:
         return row['assessmentId']
@@ -405,7 +473,9 @@ def get_open_assessments():
            (SELECT COUNT(*) FROM AccessRequest WHERE AccessRequest.assessmentId = Assessment.assessmentId
               AND AccessRequest.status = 'Submitted') AS waitingRequests
     FROM Assessment JOIN Item ON Item.itemId = Assessment.itemId LEFT JOIN AppUser ON AppUser.userId = Assessment.reviewerId
-    WHERE Assessment.status = 'In review' ORDER BY Assessment.openedDate """)
+    WHERE Assessment.status = 'In review'
+    AND NOT EXISTS (SELECT 1 FROM AccessRequest WHERE AccessRequest.assessmentId = Assessment.assessmentId)
+    ORDER BY Assessment.openedDate """)
     assessments = cursor.fetchall()
     cursor.close()
     return assessments
@@ -415,12 +485,14 @@ def get_open_assessments():
 def get_completed_assessments():
     cursor = database.connection.cursor()
     cursor.execute(""" SELECT Assessment.assessmentId, Assessment.openedDate,
-           Item.itemId, Item.title, AccessDecision.decisionType, AccessDecision.decisionDate,
+           Item.itemId, Item.title, Item.accessLevel, AccessDecision.decisionType, AccessDecision.decisionDate,
            AppUser.fullName AS decidedByName, (SELECT COUNT(*) FROM AccessRequest
             WHERE AccessRequest.assessmentId = Assessment.assessmentId) AS requestCount
     FROM Assessment JOIN Item ON Item.itemId = Assessment.itemId JOIN AccessDecision ON AccessDecision.assessmentId = Assessment.assessmentId
     JOIN AppUser ON AppUser.userId = AccessDecision.decidedBy
-    WHERE Assessment.status = 'Decided' ORDER BY AccessDecision.decisionDate DESC, Assessment.assessmentId DESC """)
+    WHERE Assessment.status = 'Decided'
+    AND NOT EXISTS (SELECT 1 FROM AccessRequest WHERE AccessRequest.assessmentId = Assessment.assessmentId)
+    ORDER BY AccessDecision.decisionDate DESC, Assessment.assessmentId DESC """)
     assessments = cursor.fetchall()
     cursor.close()
     return assessments
@@ -435,7 +507,8 @@ def get_completed_assessment(assessment_id):
     JOIN AccessDecision ON AccessDecision.assessmentId = Assessment.assessmentId
     JOIN AppUser AS DecisionMaker ON DecisionMaker.userId = AccessDecision.decidedBy
     LEFT JOIN AppUser AS Reviewer ON Reviewer.userId = Assessment.reviewerId
-    WHERE Assessment.assessmentId = %s AND Assessment.status = 'Decided' """, (assessment_id,))
+    WHERE Assessment.assessmentId = %s AND Assessment.status = 'Decided'
+    AND NOT EXISTS (SELECT 1 FROM AccessRequest WHERE AccessRequest.assessmentId = Assessment.assessmentId) """, (assessment_id,))
     assessment = cursor.fetchone()
     cursor.close()
     return assessment
@@ -457,6 +530,7 @@ def get_open_assessment(item_id):
     cursor.execute(""" SELECT Assessment.*, AppUser.fullName AS reviewerName
     FROM Assessment LEFT JOIN AppUser ON AppUser.userId = Assessment.reviewerId
     WHERE Assessment.itemId = %s AND Assessment.status = 'In review'
+    AND NOT EXISTS (SELECT 1 FROM AccessRequest WHERE AccessRequest.assessmentId = Assessment.assessmentId)
     ORDER BY Assessment.assessmentId DESC LIMIT 1 """, (item_id,))
     assessment = cursor.fetchone()
     cursor.close()
@@ -515,21 +589,45 @@ def get_decision_history(item_id):
     cursor.execute(""" SELECT AccessDecision.*, AppUser.fullName AS decidedByName, Assessment.openedDate
     FROM AccessDecision JOIN Assessment ON Assessment.assessmentId = AccessDecision.assessmentId
     JOIN AppUser ON AppUser.userId = AccessDecision.decidedBy
-    WHERE Assessment.itemId = %s ORDER BY AccessDecision.decisionDate DESC """, (item_id,))
+    WHERE Assessment.itemId = %s
+    AND NOT EXISTS (SELECT 1 FROM AccessRequest WHERE AccessRequest.assessmentId = Assessment.assessmentId)
+    ORDER BY AccessDecision.decisionDate DESC """, (item_id,))
     history = cursor.fetchall()
     cursor.close()
     return history
 
 # Record a review decision and apply the resulting changes to the assessment,
 # collection item and outstanding access requests in a single transaction
-def record_decision(item_id, assessment_id, decided_by, decision_type, rationale, conditions=None, valid_until=None):
+def record_decision(item_id, assessment_id, decided_by, decision_type, rationale, conditions=None, valid_until=None, request_id=None):
     if decision_type not in DECISION_OUTCOMES:
         raise ValueError('Unknown decision type: ' + str(decision_type))
     access_level, request_status = DECISION_OUTCOMES[decision_type]
-    final_conditions = (conditions or '').strip() or DEFAULT_CONDITIONS[decision_type]
+    final_conditions = (conditions or '').strip() or None
+    if request_id is None:
+        final_conditions = final_conditions or DEFAULT_CONDITIONS[decision_type]
 
     cursor = database.connection.cursor()
     try:
+        # Confirm the item and assessment type
+        cursor.execute("SELECT accessLevel FROM Item WHERE itemId = %s FOR UPDATE", (item_id,))
+        item = cursor.fetchone()
+
+        if item is None:
+            raise ValueError('Item not found.')
+
+        cursor.execute(""" SELECT requestId FROM AccessRequest
+        WHERE assessmentId = %s FOR UPDATE """, (assessment_id,))
+        linked_request = cursor.fetchone()
+
+        if request_id is None:
+            if linked_request is not None:
+                raise ValueError('This is an individual access assessment.')
+        else:
+            if linked_request is None or linked_request['requestId'] != request_id:
+                raise ValueError('This assessment does not belong to the access request.')
+            if item['accessLevel'] != 'Restricted':
+                raise ValueError('This item is not currently available for individual access assessment.')
+
         # Close the assessment and prevent a second decision from being recorded
         cursor.execute(""" UPDATE Assessment SET status = 'Decided'
         WHERE assessmentId = %s AND itemId = %s AND status = 'In review' """, (assessment_id, item_id))
@@ -543,14 +641,16 @@ def record_decision(item_id, assessment_id, decided_by, decision_type, rationale
               rationale.strip(), valid_until or None))
         decision_id = cursor.lastrowid
 
-        # Apply the outcome of the decision to the collection item
-        cursor.execute(""" UPDATE Item SET accessLevel = %s, accessConditions = COALESCE(%s, accessConditions)
-        WHERE itemId = %s """, (access_level, final_conditions, item_id))
+        # Apply the decision to either the item or the individual request
+        if request_id is None:
+            cursor.execute(""" UPDATE Item SET accessLevel = %s, accessConditions = COALESCE(%s, accessConditions)
+            WHERE itemId = %s """, (access_level, final_conditions, item_id))
+        else:
+            cursor.execute(""" UPDATE AccessRequest SET status = %s
+            WHERE requestId = %s AND assessmentId = %s AND status = 'Submitted' """, (request_status, request_id, assessment_id))
 
-        # Resolve outstanding requests linked to this assessment,
-        # including any older requests for the item without an assessment ID
-        cursor.execute(""" UPDATE AccessRequest SET status = %s, assessmentId = %s
-        WHERE status = 'Submitted' AND (assessmentId = %s OR (assessmentId IS NULL AND itemId = %s)) """, (request_status, assessment_id, assessment_id, item_id))
+            if cursor.rowcount != 1:
+                raise ValueError('This access request has already been assessed.')
 
         database.connection.commit()
         return decision_id
