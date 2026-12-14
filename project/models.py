@@ -14,8 +14,7 @@ ROLES = ['Admin', 'Community Reviewer', 'Library Staff', 'Public User']
 DECISION_OUTCOMES = {'Approved': ('Public', 'Approved'), 'Rejected': ('Restricted', 'Rejected'),}
 
 # Default access conditions when none are specified in the decision
-DEFAULT_CONDITIONS = {'Approved': None,  # keep the item's existing conditions
-    'Rejected': 'Not for public display',}
+DEFAULT_CONDITIONS = {'Approved': None, 'Rejected': 'Not for public display',}
 
 # ---------------------------------------------------------------------
 # User accounts and administration
@@ -69,8 +68,7 @@ def update_user_role(user_id, role, requesting_user_id):
     try:
         cursor.execute("START TRANSACTION")
 
-        # Lock user records to prevent simultaneous role changes
-        # from accidentally removing the last Admin
+        # Lock user records to prevent simultaneous role changes from accidentally removing the last Admin
         cursor.execute(""" SELECT userId, role FROM AppUser
             ORDER BY userId FOR UPDATE """)
 
@@ -223,11 +221,10 @@ def create_item(item, label_ids=None, open_review=True):
     cursor = database.connection.cursor()
     try:
         cursor.execute(""" INSERT INTO Item (title, description, itemType, creator, creationDate, provenance,
-                          culturalGroup, culturalNotes, accessConditions, accessLevel, imageFile) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'Restricted', %s)
-        """, (item['title'], item['description'], item['itemType'], item.get('creator'),
+                          culturalGroup, culturalNotes, accessConditions, accessLevel, imageFile) 
+                          VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'Restricted', %s) """, (item['title'], item['description'], item['itemType'], item.get('creator'),
               item.get('creationDate'), item.get('provenance'), item['culturalGroup'],
-              item.get('culturalNotes'), item.get('accessConditions') or 'Not yet decided',
-              item.get('imageFile')))
+              item.get('culturalNotes'), item.get('accessConditions') or 'Not yet decided', item.get('imageFile')))
         item_id = cursor.lastrowid
         set_item_labels(cursor, item_id, label_ids)
         if open_review:
@@ -241,42 +238,57 @@ def create_item(item, label_ids=None, open_review=True):
         cursor.close()
 
 # Update an item's metadata, image and cultural labels
-# Access level is managed separately through the assessment process
+# Any change requires reassessment before public release
 def update_item(item_id, item, label_ids=None):
     cursor = database.connection.cursor()
     try:
-        cursor.execute("""
-        UPDATE Item
-        SET title = %s, description = %s, itemType = %s, creator = %s, creationDate = %s,
-            provenance = %s, culturalGroup = %s, culturalNotes = %s, accessConditions = %s
-        WHERE itemId = %s
-        """, (item['title'], item['description'], item['itemType'], item.get('creator'),
+        cursor.execute(""" UPDATE Item SET title = %s, description = %s, itemType = %s,
+            creator = %s, creationDate = %s, provenance = %s, culturalGroup = %s, culturalNotes = %s, accessConditions = %s
+        WHERE itemId = %s """, (item['title'], item['description'], item['itemType'], item.get('creator'),
               item.get('creationDate'), item.get('provenance'), item['culturalGroup'],
-              item.get('culturalNotes'), item.get('accessConditions') or 'Not yet decided',
-              item_id))
-        if item.get('imageFile'):
-            cursor.execute("UPDATE Item SET imageFile = %s WHERE itemId = %s", (item['imageFile'], item_id))
-        set_item_labels(cursor, item_id, label_ids)
+              item.get('culturalNotes'), item.get('accessConditions') or 'Not yet decided', item_id))
+
+        metadata_changed = cursor.rowcount > 0
+
+        # Update the image if a replacement has been uploaded
+        image_changed = bool(item.get('imageFile'))
+        if image_changed:
+            cursor.execute("UPDATE Item SET imageFile = %s WHERE itemId = %s",
+                           (item['imageFile'], item_id))
+
+        # Update cultural labels if the selection has changed
+        cursor.execute("SELECT labelId FROM ItemLabel WHERE itemId = %s",
+                       (item_id,))
+        current_labels = {row['labelId'] for row in cursor.fetchall()}
+        labels_changed = current_labels != set(label_ids or [])
+
+        if labels_changed:
+            set_item_labels(cursor, item_id, label_ids)
+
+        # Open or reuse an assessment if anything has changed
+        assessment_id = None
+        if metadata_changed or image_changed or labels_changed:
+            assessment_id = open_assessment_with_cursor(cursor, item_id)
+
         database.connection.commit()
+        return assessment_id
+
     except Exception:
         database.connection.rollback()
         raise
+
     finally:
         cursor.close()
 
 # Retrieve the number of related records that would be removed when deleting an item
 def get_item_delete_summary(item_id):
     cursor = database.connection.cursor()
-    cursor.execute(""" SELECT
-      (SELECT COUNT(*) FROM AccessRequest
-        WHERE itemId = %s AND status = 'Submitted') AS waitingRequests,
+    cursor.execute(""" SELECT (SELECT COUNT(*) FROM AccessRequest WHERE itemId = %s AND status = 'Submitted') AS waitingRequests,
       (SELECT COUNT(*) FROM AccessRequest WHERE itemId = %s) AS requests,
       (SELECT COUNT(*) FROM Assessment WHERE itemId = %s) AS reviews,
-      (SELECT COUNT(*) FROM AssessmentComment
-        JOIN Assessment ON Assessment.assessmentId = AssessmentComment.assessmentId
+      (SELECT COUNT(*) FROM AssessmentComment JOIN Assessment ON Assessment.assessmentId = AssessmentComment.assessmentId
         WHERE Assessment.itemId = %s) AS comments,
-      (SELECT COUNT(*) FROM AccessDecision
-        JOIN Assessment ON Assessment.assessmentId = AccessDecision.assessmentId
+      (SELECT COUNT(*) FROM AccessDecision JOIN Assessment ON Assessment.assessmentId = AccessDecision.assessmentId
         WHERE Assessment.itemId = %s) AS decisions,
       (SELECT COUNT(*) FROM ItemLabel WHERE itemId = %s) AS labels """, (item_id,) * 6)
     summary = cursor.fetchone()
@@ -355,8 +367,7 @@ def get_requests_by_user(user_id):
 def get_all_requests():
     cursor = database.connection.cursor()
     cursor.execute("""
-    SELECT AccessRequest.*, Item.title, AppUser.fullName, AppUser.email,
-           AccessDecision.decisionType, AccessDecision.decisionDate
+    SELECT AccessRequest.*, Item.title, AppUser.fullName, AppUser.email, AccessDecision.decisionType, AccessDecision.decisionDate
     FROM AccessRequest JOIN Item ON Item.itemId = AccessRequest.itemId JOIN AppUser ON AppUser.userId = AccessRequest.userId
     LEFT JOIN AccessDecision ON AccessDecision.assessmentId = AccessRequest.assessmentId
     ORDER BY AccessRequest.submittedDate DESC
@@ -403,13 +414,10 @@ def get_open_assessments():
     cursor = database.connection.cursor()
     cursor.execute("""
     SELECT Assessment.assessmentId, Assessment.openedDate, Assessment.reviewerId,
-           Item.itemId, Item.title, Item.culturalGroup, Item.accessLevel,
-           AppUser.fullName AS reviewerName,
-           (SELECT COUNT(*) FROM AccessRequest
-            WHERE AccessRequest.assessmentId = Assessment.assessmentId
+           Item.itemId, Item.title, Item.culturalGroup, Item.accessLevel, AppUser.fullName AS reviewerName,
+           (SELECT COUNT(*) FROM AccessRequest WHERE AccessRequest.assessmentId = Assessment.assessmentId
               AND AccessRequest.status = 'Submitted') AS waitingRequests
-    FROM Assessment JOIN Item ON Item.itemId = Assessment.itemId
-    LEFT JOIN AppUser ON AppUser.userId = Assessment.reviewerId
+    FROM Assessment JOIN Item ON Item.itemId = Assessment.itemId LEFT JOIN AppUser ON AppUser.userId = Assessment.reviewerId
     WHERE Assessment.status = 'In review' ORDER BY Assessment.openedDate
     """)
     assessments = cursor.fetchall()
@@ -421,13 +429,10 @@ def get_open_assessments():
 def get_completed_assessments():
     cursor = database.connection.cursor()
     cursor.execute(""" SELECT Assessment.assessmentId, Assessment.openedDate,
-           Item.itemId, Item.title,
-           AccessDecision.decisionType, AccessDecision.decisionDate,
-           AppUser.fullName AS decidedByName,
-           (SELECT COUNT(*) FROM AccessRequest
+           Item.itemId, Item.title, AccessDecision.decisionType, AccessDecision.decisionDate,
+           AppUser.fullName AS decidedByName, (SELECT COUNT(*) FROM AccessRequest
             WHERE AccessRequest.assessmentId = Assessment.assessmentId) AS requestCount
-    FROM Assessment JOIN Item ON Item.itemId = Assessment.itemId
-    JOIN AccessDecision ON AccessDecision.assessmentId = Assessment.assessmentId
+    FROM Assessment JOIN Item ON Item.itemId = Assessment.itemId JOIN AccessDecision ON AccessDecision.assessmentId = Assessment.assessmentId
     JOIN AppUser ON AppUser.userId = AccessDecision.decidedBy
     WHERE Assessment.status = 'Decided' ORDER BY AccessDecision.decisionDate DESC, Assessment.assessmentId DESC """)
     assessments = cursor.fetchall()
@@ -437,14 +442,9 @@ def get_completed_assessments():
 # Retrieve a specific completed assessment and its final decision
 def get_completed_assessment(assessment_id):
     cursor = database.connection.cursor()
-    cursor.execute(""" SELECT Assessment.*, Item.title,
-           Reviewer.fullName AS reviewerName,
-           AccessDecision.decisionType,
-           AccessDecision.decisionDate,
-           AccessDecision.conditions,
-           AccessDecision.rationale,
-           AccessDecision.validUntil,
-           DecisionMaker.fullName AS decidedByName
+    cursor.execute(""" SELECT Assessment.*, Item.title, Reviewer.fullName AS reviewerName,
+           AccessDecision.decisionType, AccessDecision.decisionDate, AccessDecision.conditions,
+           AccessDecision.rationale, AccessDecision.validUntil, DecisionMaker.fullName AS decidedByName
     FROM Assessment JOIN Item ON Item.itemId = Assessment.itemId
     JOIN AccessDecision ON AccessDecision.assessmentId = Assessment.assessmentId
     JOIN AppUser AS DecisionMaker ON DecisionMaker.userId = AccessDecision.decidedBy
@@ -496,8 +496,7 @@ def get_assessment_comments(assessment_id):
     cursor = database.connection.cursor()
     cursor.execute(""" SELECT AssessmentComment.*, AppUser.fullName, AppUser.role
     FROM AssessmentComment JOIN AppUser ON AppUser.userId = AssessmentComment.authorId
-    WHERE AssessmentComment.assessmentId = %s
-    ORDER BY AssessmentComment.createdDate, AssessmentComment.commentId """, (assessment_id,))
+    WHERE AssessmentComment.assessmentId = %s ORDER BY AssessmentComment.createdDate, AssessmentComment.commentId """, (assessment_id,))
     comments = cursor.fetchall()
     cursor.close()
     return comments
@@ -537,8 +536,7 @@ def get_decision_history(item_id):
 
 # Record a review decision and apply the resulting changes to the assessment,
 # collection item and outstanding access requests in a single transaction
-def record_decision(item_id, assessment_id, decided_by, decision_type, rationale,
-                    conditions=None, valid_until=None):
+def record_decision(item_id, assessment_id, decided_by, decision_type, rationale, conditions=None, valid_until=None):
     if decision_type not in DECISION_OUTCOMES:
         raise ValueError('Unknown decision type: ' + str(decision_type))
     access_level, request_status = DECISION_OUTCOMES[decision_type]
@@ -576,30 +574,46 @@ def record_decision(item_id, assessment_id, decided_by, decision_type, rationale
     finally:
         cursor.close()
 
-# Update cultural metadata and Traditional Knowledge labels without changing
-# the item's other descriptive fields or access level
-def update_cultural_metadata(item_id, cultural_group, cultural_notes, access_conditions,
-                             label_ids=None, author_id=None, assessment_id=None):
+# Update cultural metadata and Traditional Knowledge labels
+# Any change requires reassessment before public release
+def update_cultural_metadata(item_id, cultural_group, cultural_notes, access_conditions, label_ids=None, author_id=None):
     cursor = database.connection.cursor()
     try:
-        cursor.execute(""" UPDATE Item
-        SET culturalGroup = %s, culturalNotes = %s, accessConditions = %s
-        WHERE itemId = %s """, (cultural_group.strip(), (cultural_notes or '').strip() or None,
-              (access_conditions or '').strip() or 'Not yet decided', item_id))
-        if cursor.rowcount == 0:
+        cursor.execute(""" UPDATE Item SET culturalGroup = %s, culturalNotes = %s, accessConditions = %s
+        WHERE itemId = %s """, (cultural_group.strip(), (cultural_notes or '').strip() or None, (access_conditions or '').strip() or 'Not yet decided', item_id))
+
+        metadata_changed = cursor.rowcount > 0
+
+        if not metadata_changed:
             cursor.execute("SELECT itemId FROM Item WHERE itemId = %s", (item_id,))
             if cursor.fetchone() is None:
                 raise ValueError('Item not found.')
-        set_item_labels(cursor, item_id, label_ids)
-        # Record the metadata changes in the assessment discussion for audit purposes
-        if assessment_id and author_id:
-            cursor.execute(""" INSERT INTO AssessmentComment (assessmentId, authorId, commentText, proposedChange,
-                                           changeStatus, recommendation, createdDate)
-            VALUES (%s, %s, %s, %s, 'Approved', NULL, NOW()) """, (assessment_id, author_id, 'Updated the cultural metadata.',
-                  'Cultural group, cultural notes, access conditions and labels updated'))
+
+        # Update cultural labels if the selection has changed
+        cursor.execute("SELECT labelId FROM ItemLabel WHERE itemId = %s", (item_id,))
+        current_labels = {row['labelId'] for row in cursor.fetchall()}
+        labels_changed = current_labels != set(label_ids or [])
+
+        if labels_changed:
+            set_item_labels(cursor, item_id, label_ids)
+
+        # Open or reuse an assessment if anything has changed
+        assessment_id = None
+        if metadata_changed or labels_changed:
+            assessment_id = open_assessment_with_cursor(cursor, item_id)
+
+            # Record the metadata changes in the assessment discussion
+            if author_id:
+                cursor.execute(""" INSERT INTO AssessmentComment (assessmentId, authorId, commentText, proposedChange,
+                 changeStatus, recommendation, createdDate) VALUES (%s, %s, %s, NULL, 'None', NULL, NOW()) """,
+                (assessment_id, author_id, 'Updated the cultural metadata.'))
+
         database.connection.commit()
+        return assessment_id
+
     except Exception:
         database.connection.rollback()
         raise
+
     finally:
         cursor.close()

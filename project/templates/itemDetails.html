@@ -3,15 +3,13 @@
 
 {% extends "base.html" %}
 {% block title %}Item Details{% endblock %}
-{% block content %}
+{% block page_heading %}{{ item.title }}{% endblock %}
 
-{# Page heading #}
-<div class="full-bleed page-banner">
-    <div class="container py-2">
-        <h1>{{ item.title }}</h1>
-        <p class="mb-0">Collection item details and access information.</p>
-    </div>
-</div>
+{% block page_subheading %}
+    <p class="mb-0">Collection item details and access information.</p>
+{% endblock %}
+
+{% block content %}
 
 {# Breadcrumb navigation #}
 <nav aria-label="Breadcrumb" class="mt-3">

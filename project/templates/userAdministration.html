@@ -4,15 +4,13 @@
 {% extends "base.html" %}
 {% block title %}User Administration | Indigenous Collections Portal{% endblock %}
 
-{% block content %}
+{% block page_heading %}User Administration{% endblock %}
 
-{# Page heading #}
-<div class="full-bleed page-banner">
-    <div class="container py-2">
-        <h1>User Administration</h1>
-        <p class="mb-0">View registered users and manage their assigned roles.</p>
-    </div>
-</div>
+{% block page_subheading %}
+    <p class="mb-0">View registered users and manage their assigned roles.</p>
+{% endblock %}
+
+{% block content %}
 
 {# User accounts and role management #}
 <div class="table-responsive mt-3">

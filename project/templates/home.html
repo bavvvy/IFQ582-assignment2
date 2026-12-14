@@ -3,15 +3,13 @@
 
 {% extends "base.html" %}
 {% block title %}Home | Indigenous Collections Portal{% endblock %}
-{% block content %}
+{% block page_heading %}Collection Catalogue{% endblock %}
 
-{# Page heading #}
-<div class="full-bleed page-banner">
-    <div class="container py-2">
-        <h1>Collection Catalogue</h1>
-        <p class="mb-0">Discover and explore Indigenous cultural heritage.</p>
-    </div>
-</div>
+{% block page_subheading %}
+    <p class="mb-0">Discover and explore Indigenous cultural heritage.</p>
+{% endblock %}
+
+{% block content %}
 
 <div>
     <form method="GET">

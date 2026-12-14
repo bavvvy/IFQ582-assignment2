@@ -18,15 +18,13 @@
     </div>
 {% endmacro %}
 
-{% block content %}
+{% block page_heading %}{{ heading }}{% endblock %}
 
-{# Page heading #}
-<div class="full-bleed page-banner">
-    <div class="container py-2">
-        <h1>{{ heading }}</h1>
-        <p class="mb-0">Manage collection item information and cultural metadata.</p>
-    </div>
-</div>
+{% block page_subheading %}
+    <p class="mb-0">Manage collection item information and cultural metadata.</p>
+{% endblock %}
+
+{% block content %}
 
 {# Breadcrumb navigation #}
 <nav aria-label="Breadcrumb" class="mt-3">
@@ -59,7 +57,8 @@
             <span class="badge text-bg-warning">Under Review</span>
         {% endif %}
         <p class="mb-0 mt-2">
-            The access level changes only when a review decision is recorded on the
+            Any changes to this item will require reassessment. The item will remain
+            Under Review until a decision is recorded on the
             <a href="{{ url_for('main.assessment_review', item_id=item.itemId) }}">Item Assessment</a> page.
         </p>
     </div>
