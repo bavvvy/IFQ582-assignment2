@@ -1,0 +1,112 @@
+{# Purpose: Consolidated access request interface for authorised staff and reviewers. #}
+
+{% extends 'base.html' %}
+{% block title %}Access Requests | Indigenous Collections Portal{% endblock %}
+
+{% block page_heading %}Access Requests{% endblock %}
+
+{% block page_subheading %}
+    <p class="mb-0">View and monitor access requests across collection items.</p>
+{% endblock %}
+
+{% block content %}
+
+{# Request status filter #}
+<form method="GET" action="{{ url_for('main.access_requests') }}" class="mt-4 mb-3">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <label for="status" class="form-label mb-0">Request status:</label>
+
+        <select name="status" id="status" class="form-select w-auto">
+            {% for status in statuses %}
+                <option value="{{ status }}" {% if status == selected_status %}selected{% endif %}>
+                    {{ status }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn btn-dark">Apply filter</button>
+
+        <a href="{{ url_for('main.access_requests') }}"
+           class="btn btn-secondary">Clear filter</a>
+    </div>
+</form>
+
+{# Access request table #}
+<h2 class="h4 mt-4">Access requests</h2>
+<p>Requests are displayed with the most recent first.</p>
+
+{% if requests %}
+<div class="table-responsive assessment-table-scroll">
+    <table class="table table-striped table-hover align-middle table-transparent">
+        <thead>
+            <tr>
+                <th>Request ID</th>
+                <th>Collection item</th>
+                <th>Requester</th>
+                <th>Purpose</th>
+                <th>Phone</th>
+                <th>Preferred viewing date</th>
+                <th>Submitted</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in requests %}
+            <tr>
+                <td>{{ r.requestId }}</td>
+
+                <td>
+                    <a href="{{ url_for('main.item_details', item_id=r.itemId) }}">
+                        {{ r.title }}
+                    </a>
+                </td>
+
+                <td>
+                    {{ r.fullName }}<br>
+                    <small class="text-muted">{{ r.email }}</small>
+                </td>
+
+                <td>{{ r.purpose }}</td>
+                <td>{{ r.contactPhone or 'Not given' }}</td>
+                <td>{{ r.preferredDate.strftime('%d %b %Y') if r.preferredDate else 'Not given' }}</td>
+                <td>{{ r.submittedDate.strftime('%d %b %Y') }}</td>
+
+                <td>
+                    {% if r.status == 'Submitted' %}
+                        <span class="badge text-bg-warning">Submitted</span>
+                    {% elif r.status == 'Approved' %}
+                        <span class="badge text-bg-success">Approved</span>
+                    {% elif r.status == 'Rejected' %}
+                        <span class="badge text-bg-secondary">Rejected</span>
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if r.assessmentStatus == 'In review' %}
+                        <a class="btn btn-outline-dark btn-sm"
+                           href="{{ url_for('main.assessment_review', item_id=r.itemId) }}">
+                            Open
+                        </a>
+                    {% elif r.assessmentStatus == 'Decided' %}
+                        <a class="btn btn-outline-dark btn-sm"
+                           href="{{ url_for('main.assessment_history', assessment_id=r.assessmentId) }}">
+                            Open
+                        </a>
+                    {% else %}
+                        <small class="text-muted">No linked assessment</small>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<p class="text-muted mt-2">{{ requests|length }} requests found.</p>
+
+{% else %}
+    <div class="alert alert-info">No access requests found.</div>
+{% endif %}
+
+{% endblock %}

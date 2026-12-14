@@ -363,30 +363,19 @@ def get_requests_by_user(user_id):
     cursor.close()
     return requests
 
-# Retrieve all access requests, including item, requester and decision details
+# Retrieve all access requests, including item, requester, assessment and decision details
 def get_all_requests():
     cursor = database.connection.cursor()
-    cursor.execute("""
-    SELECT AccessRequest.*, Item.title, AppUser.fullName, AppUser.email, AccessDecision.decisionType, AccessDecision.decisionDate
-    FROM AccessRequest JOIN Item ON Item.itemId = AccessRequest.itemId JOIN AppUser ON AppUser.userId = AccessRequest.userId
-    LEFT JOIN AccessDecision ON AccessDecision.assessmentId = AccessRequest.assessmentId
-    ORDER BY AccessRequest.submittedDate DESC
-    """)
+    cursor.execute(""" SELECT AccessRequest.*, Item.title, AppUser.fullName, AppUser.email,
+           Assessment.status AS assessmentStatus, AccessDecision.decisionType, AccessDecision.decisionDate
+    FROM AccessRequest JOIN Item ON Item.itemId = AccessRequest.itemId
+    JOIN AppUser ON AppUser.userId = AccessRequest.userId
+    LEFT JOIN Assessment ON Assessment.assessmentId = AccessRequest.assessmentId AND Assessment.itemId = AccessRequest.itemId
+    LEFT JOIN AccessDecision ON AccessDecision.assessmentId = Assessment.assessmentId
+    ORDER BY AccessRequest.submittedDate DESC, AccessRequest.requestId DESC """)
     requests = cursor.fetchall()
     cursor.close()
     return requests
-
-## Note - this function is not currently called, to review
-# Allow users to withdraw their own access requests while they are still awaiting a decision
-# Return True if the request was successfully removed
-def delete_access_request(request_id, user_id):
-    cursor = database.connection.cursor()
-    cursor.execute(""" DELETE FROM AccessRequest
-    WHERE requestId = %s AND userId = %s AND status = 'Submitted' """, (request_id, user_id))
-    removed = cursor.rowcount == 1
-    database.connection.commit()
-    cursor.close()
-    return removed
 
 
 # ---------------------------------------------------------------------
@@ -397,8 +386,7 @@ def delete_access_request(request_id, user_id):
 # Use the caller's cursor so this can form part of a larger transaction
 def open_assessment_with_cursor(cursor, item_id, reviewer_id=None):
     cursor.execute(""" SELECT assessmentId FROM Assessment
-    WHERE itemId = %s AND status = 'In review'
-    ORDER BY assessmentId DESC LIMIT 1 """, (item_id,))
+    WHERE itemId = %s AND status = 'In review' ORDER BY assessmentId DESC LIMIT 1 """, (item_id,))
     row = cursor.fetchone()
     if row is not None:
         return row['assessmentId']
@@ -412,14 +400,12 @@ def open_assessment_with_cursor(cursor, item_id, reviewer_id=None):
 # Retrieve all open assessments for the review queue, ordered by opening date
 def get_open_assessments():
     cursor = database.connection.cursor()
-    cursor.execute("""
-    SELECT Assessment.assessmentId, Assessment.openedDate, Assessment.reviewerId,
+    cursor.execute(""" SELECT Assessment.assessmentId, Assessment.openedDate, Assessment.reviewerId,
            Item.itemId, Item.title, Item.culturalGroup, Item.accessLevel, AppUser.fullName AS reviewerName,
            (SELECT COUNT(*) FROM AccessRequest WHERE AccessRequest.assessmentId = Assessment.assessmentId
               AND AccessRequest.status = 'Submitted') AS waitingRequests
     FROM Assessment JOIN Item ON Item.itemId = Assessment.itemId LEFT JOIN AppUser ON AppUser.userId = Assessment.reviewerId
-    WHERE Assessment.status = 'In review' ORDER BY Assessment.openedDate
-    """)
+    WHERE Assessment.status = 'In review' ORDER BY Assessment.openedDate """)
     assessments = cursor.fetchall()
     cursor.close()
     return assessments

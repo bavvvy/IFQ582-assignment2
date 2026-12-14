@@ -53,6 +53,12 @@
                         {% if session.get('userId') %}
                             {% if session.get('role') in ['Admin', 'Community Reviewer', 'Library Staff'] %}
                                 <li class="nav-item font-aboreto">
+                                    <a class="nav-link" href="{{ url_for('main.access_requests') }}">Access Requests</a>
+                                </li>
+                            {% endif %}
+
+                            {% if session.get('role') in ['Admin', 'Community Reviewer', 'Library Staff'] %}
+                                <li class="nav-item font-aboreto">
                                     <a class="nav-link" href="{{ url_for('main.item_assessment') }}">Item Assessment</a>
                                 </li>
 
