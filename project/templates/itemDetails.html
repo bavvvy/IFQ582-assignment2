@@ -181,7 +181,12 @@
         {{ form.hidden_tag() }}
 
         <div class="mb-3">
-            {{ form.purpose.label(class="form-label") }}
+            <label for="{{ form.purpose.id }}" class="form-label">
+                {{ form.purpose.label.text }}
+                {% if form.purpose.flags.required %}
+                    <span class="text-danger">*</span>
+                {% endif %}
+            </label>
             {{ form.purpose(class="form-control", rows=3) }}
 
             {% for error in form.purpose.errors %}
@@ -191,7 +196,7 @@
         </div>
 
         <div class="mb-3">
-            {{ form.contact_phone.label(class="form-label") }}
+            {{ form.contact_phone.label(text="Contact phone (optional)", class="form-label") }}
             {{ form.contact_phone(class="form-control") }}
 
             {% for error in form.contact_phone.errors %}
@@ -200,14 +205,16 @@
         </div>
 
         <div class="mb-3">
-            {{ form.preferred_date.label(class="form-label") }}
+            {{ form.preferred_date.label(text="Preferred viewing date (optional)", class="form-label") }}
             {{ form.preferred_date(class="form-control") }}
 
             {% for error in form.preferred_date.errors %}
                 <div class="text-danger">{{ error }}</div>
             {% endfor %}
         </div>
-
+        <div class="form-text mb-3">
+            <span class="text-danger">*</span> Required fields
+        </div>
         {{ form.submit(class="btn btn-personalized") }}
     </form>
 {% endif %}

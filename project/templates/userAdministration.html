@@ -13,6 +13,9 @@
 {% block content %}
 
 {# User accounts and role management #}
+<div class="form-text mt-3">
+    <span class="text-danger">*</span> Required fields
+</div>
 <div class="table-responsive mt-3">
     <table class="table table-striped table-hover align-middle table-transparent">
 
@@ -40,7 +43,16 @@
                         <form method="POST"
                             action="{{ url_for('main.role', user_id=user.userId) }}">
                             {{ form.hidden_tag() }}
-                            {{ form.role(class="form-select form-select-wide mb-2") }}
+
+                            <label for="role-{{ user.userId }}" class="form-label">
+                                {{ form.role.label.text }}
+                                {% if form.role.flags.required %}
+                                    <span class="text-danger">*</span>
+                                {% endif %}
+                            </label>
+
+                            {{ form.role(class="form-select form-select-wide mb-2", id="role-" ~ user.userId) }}
+
                             {{ form.submit(class="btn btn-personalized w-100") }}
                         </form>
                     </td>

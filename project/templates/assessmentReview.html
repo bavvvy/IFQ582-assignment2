@@ -173,7 +173,12 @@
             {{ decision_form.hidden_tag() }}
 
             <div class="mb-3">
-                {{ decision_form.decision.label(class="form-label fw-bold") }}
+                <label class="form-label fw-bold">
+                    {{ decision_form.decision.label.text }}
+                    {% if decision_form.decision.flags.required %}
+                        <span class="text-danger">*</span>
+                    {% endif %}
+                </label>
                 {% for choice in decision_form.decision %}
                     <div class="form-check">
                         {{ choice(class="form-check-input") }}
@@ -192,8 +197,14 @@
             </div>
 
             <div class="mb-3">
-                {{ decision_form.rationale.label(class="form-label fw-bold") }}
+                <label for="{{ decision_form.rationale.id }}" class="form-label fw-bold">
+                    {{ decision_form.rationale.label.text }}
+                    {% if decision_form.rationale.flags.required %}
+                        <span class="text-danger">*</span>
+                    {% endif %}
+                </label>
                 {{ decision_form.rationale(class="form-control", rows=4) }}
+
                 {% for error in decision_form.rationale.errors %}
                     <div class="text-danger">{{ error }}</div>
                 {% endfor %}
@@ -232,7 +243,9 @@
                 {% endfor %}
             </div>
             {% endif %}
-
+            <div class="form-text mb-3">
+                <span class="text-danger">*</span> Required fields
+            </div>
             {{ decision_form.submit(class="btn btn-personalized") }}
         </form>
     {% elif access_request and access_request.status != 'Submitted' %}
@@ -290,7 +303,12 @@
 
     {{ comment_form.hidden_tag() }}
     <div class="mb-3">
-        {{ comment_form.comment_text.label(class="form-label fw-bold") }}
+        <label for="{{ comment_form.comment_text.id }}" class="form-label fw-bold">
+            {{ comment_form.comment_text.label.text }}
+            {% if comment_form.comment_text.flags.required %}
+                <span class="text-danger">*</span>
+            {% endif %}
+        </label>
         {{ comment_form.comment_text(class="form-control", rows=3) }}
         {% for error in comment_form.comment_text.errors %}
             <div class="text-danger">{{ error }}</div>
@@ -314,6 +332,11 @@
             {% endfor %}
         </div>
     </div>
+    {% if comment_form.comment_text.flags.required %}
+        <div class="form-text mb-3">
+            <span class="text-danger">*</span> Required fields
+        </div>
+    {% endif %}
     {{ comment_form.submit(class="btn btn-personalized") }}
 </form>
 {% endif %}
@@ -374,7 +397,12 @@
 <form method="POST" action="{{ url_for('main.update_metadata', item_id=item.itemId) }}" novalidate>
     {{ metadata_form.hidden_tag() }}
     <div class="mb-3">
-        {{ metadata_form.cultural_group.label(class="form-label fw-bold") }}
+        <label for="{{ metadata_form.cultural_group.id }}" class="form-label fw-bold">
+            {{ metadata_form.cultural_group.label.text }}
+            {% if metadata_form.cultural_group.flags.required %}
+                <span class="text-danger">*</span>
+            {% endif %}
+        </label>
         {{ metadata_form.cultural_group(class="form-control") }}
         {% for error in metadata_form.cultural_group.errors %}
             <div class="text-danger">{{ error }}</div>
@@ -397,10 +425,13 @@
     <div class="mb-3">
         {{ metadata_form.labels.label(class="form-label") }}
         {{ metadata_form.labels(class="form-select", size=5) }}
-        <div class="form-text">Hold Ctrl to choose more than one label.</div>
+        <div class="form-text">Hold Ctrl (Windows) or Command (Mac) to select multiple labels.</div>
         {% for error in metadata_form.labels.errors %}
             <div class="text-danger">{{ error }}</div>
         {% endfor %}
+    </div>
+    <div class="form-text mb-3">
+        <span class="text-danger">*</span> Required fields
     </div>
     {{ metadata_form.submit(class="btn btn-personalized") }}
 </form>
