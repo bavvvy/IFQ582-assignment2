@@ -52,52 +52,6 @@
 
 <hr>
 
-{# Historical access requests #}
-<h2 class="h4 mt-4">Access requests</h2>
-
-{% if requests %}
-<div class="table-responsive assessment-table-scroll">
-    <table class="table table-striped table-hover align-middle table-transparent">
-        <thead>
-            <tr>
-                <th>Requester</th>
-                <th>Purpose</th>
-                <th>Preferred viewing date</th>
-                <th>Phone</th>
-                <th>Submitted</th>
-                <th>Outcome</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for r in requests %}
-            <tr>
-                <td>
-                    {{ r.fullName }}<br>
-                    <small class="text-muted">{{ r.email }}</small>
-                </td>
-                <td>{{ r.purpose }}</td>
-                <td>{{ r.preferredDate.strftime('%d %b %Y') if r.preferredDate else 'Not given' }}</td>
-                <td>{{ r.contactPhone or 'Not given' }}</td>
-                <td>{{ r.submittedDate.strftime('%d %b %Y') }}</td>
-                <td>
-                    {% if r.status == 'Approved' %}
-                        <span class="badge text-bg-success">Approved</span>
-                    {% elif r.status == 'Rejected' %}
-                        <span class="badge text-bg-secondary">Rejected</span>
-                    {% else %}
-                        {{ r.status }}
-                    {% endif %}
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
-{% else %}
-    <p>No access requests were associated with this assessment.</p>
-{% endif %}
-
-{# Historical assessment discussion #}
 <h2 class="h4 mt-5">Discussion</h2>
 
 {% if comments %}

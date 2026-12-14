@@ -29,9 +29,7 @@
         {% if session.get('role') in ['Admin', 'Library Staff'] %}
             <a href="{{ url_for('main.edit_item', item_id=item.itemId) }}" class="btn btn-personalized btn-sm">Edit item</a>
         {% endif %}
-        {% if session.get('role') == 'Community Reviewer' %}
-            <a href="{{ url_for('main.assessment_review', item_id=item.itemId) }}#cultural-metadata" class="btn btn-personalized btn-sm">Edit cultural metadata</a>
-        {% endif %}
+            <a href="{{ url_for('main.assessment_review', item_id=item.itemId) }}" class="btn btn-personalized btn-sm">Item Assessment</a>
         {% if session.get('role') == 'Admin' %}
             <a href="{{ url_for('main.remove_item', item_id=item.itemId) }}" class="btn btn-outline-danger btn-sm">Delete item</a>
         {% endif %}
@@ -146,8 +144,11 @@
         <div class="alert alert-success">
             <strong>Approved</strong>
             <p class="mb-0">
-                Your access request has been approved.
-                Please refer to the current access conditions.
+                {% if item.accessLevel == 'Under Review' %}
+                    Your access request was approved, but access is temporarily unavailable while the item is Under Review.
+                {% else %}
+                    Your access request has been approved. You can now view this item.
+                {% endif %}
             </p>
         </div>
 

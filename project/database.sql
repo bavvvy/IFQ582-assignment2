@@ -110,20 +110,19 @@ CREATE TABLE AccessDecision (
     CHECK (decisionType IN ('Approved', 'Rejected'))
 ) ENGINE=InnoDB;
 
--- Stores user access requests and links them to collection items and assessments
+-- Stores individual user access requests and their associated assessments
 CREATE TABLE AccessRequest (
     requestId INT AUTO_INCREMENT PRIMARY KEY,
-    itemId INT NOT NULL,
     userId INT NOT NULL,
-    assessmentId INT,
+    assessmentId INT NOT NULL UNIQUE,
     contactPhone VARCHAR(20),
     purpose TEXT NOT NULL,
     preferredDate DATE,
     submittedDate DATETIME NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'Submitted',
-    FOREIGN KEY (itemId) REFERENCES Item (itemId) ON DELETE CASCADE,
     FOREIGN KEY (userId) REFERENCES AppUser (userId),
-    FOREIGN KEY (assessmentId) REFERENCES Assessment (assessmentId) ON DELETE SET NULL,
+    FOREIGN KEY (assessmentId) REFERENCES Assessment (assessmentId)
+        ON DELETE CASCADE,
     CHECK (status IN ('Submitted', 'Approved', 'Rejected'))
 ) ENGINE=InnoDB;
 
@@ -208,7 +207,13 @@ INSERT INTO Assessment (assessmentId, itemId, reviewerId, openedDate, status) VA
     (10, 11, 4, '2026-05-18 10:30:00', 'Decided'),
     (11, 12, 5, '2026-05-18 10:45:00', 'Decided'),
     (12, 14, 6, '2026-06-01 11:00:00', 'Decided'),
-    (13, 16, 6, '2026-06-08 09:15:00', 'Decided');
+    (13, 16, 6, '2026-06-08 09:15:00', 'Decided'),
+    (14, 2, 5, '2026-03-20 17:10:00', 'Decided'),
+    (15, 2, NULL, '2026-10-28 18:45:00', 'In review'),
+    (16, 3, 4, '2026-03-25 08:30:00', 'Decided'),
+    (17, 3, NULL, '2026-11-12 20:15:00', 'In review'),
+    (18, 16, NULL, '2026-11-01 09:05:00', 'In review'),
+    (19, 2, 5, '2026-04-08 10:00:00', 'Decided');
 
 -- Sample assessment discussions, proposed changes and recommendations
 INSERT INTO AssessmentComment (commentId, assessmentId, authorId, commentText, proposedChange, changeStatus, recommendation, createdDate) VALUES
@@ -232,13 +237,16 @@ INSERT INTO AccessDecision (decisionId, assessmentId, decidedBy, decisionType, c
     (8, 10, 4, 'Approved', 'Credit the Lakeside Elders Council', 'Committee agreed the programme can be shared.', '2026-06-01 09:40:00', '2030-06-01'),
     (9, 11, 5, 'Approved', 'Credit the artist and the community', 'The artist''s family gave permission.', '2026-06-01 09:55:00', NULL),
     (10, 12, 6, 'Approved', 'Credit the community language group', 'Shared for learning by the language group.', '2026-06-15 13:20:00', NULL),
-    (11, 13, 6, 'Rejected', 'View at the library by approved request', 'Record can be public. The chart itself is viewed at the library.', '2026-06-22 10:00:00', NULL);
+    (11, 13, 6, 'Rejected', 'Access by approved request', 'The chart must remain restricted.', '2026-06-22 10:00:00', NULL),
+    (12, 14, 5, 'Rejected', NULL, 'The proposed research requires further community consultation.', '2026-03-24 14:00:00', NULL),
+    (13, 16, 4, 'Rejected', NULL, 'The proposed use is not appropriate for this recording.', '2026-03-30 11:00:00', NULL),
+    (14, 19, 5, 'Approved', 'Non-commercial educational use only', 'The proposed educational use is appropriate.', '2026-04-10 14:00:00', NULL);
 
--- Sample access requests covering Submitted, Approved and Rejected statuses
-INSERT INTO AccessRequest (requestId, itemId, userId, assessmentId, contactPhone, purpose, preferredDate, submittedDate, status) VALUES
-    (1, 2, 7, 2, '0400 000 001', 'Research for a thesis chapter on seasonal land management', NULL, '2026-03-04 17:10:00', 'Rejected'),
-    (2, 4, 8, 5, NULL, 'Community history project for a local school', '2027-02-15', '2026-10-28 18:45:00', 'Submitted'),
-    (3, 3, 9, 3, '0400 000 003', 'Compare the audio with a published article', NULL, '2026-03-10 08:30:00', 'Rejected'),
-    (4, 9, 7, 8, '0400 000 001', 'Research on oral storytelling for a thesis chapter', '2027-01-20', '2026-11-12 20:15:00', 'Submitted'),
-    (5, 4, 9, 5, '0400 000 003', 'Family history research about the mission station', NULL, '2026-11-01 09:05:00', 'Submitted'),
-    (6, 7, 8, 6, NULL, 'Teaching resource about coastal fish traps for a TAFE class', '2026-04-28', '2026-04-08 10:00:00', 'Approved');
+-- Sample individual access requests
+INSERT INTO AccessRequest (requestId, userId, assessmentId, contactPhone, purpose, preferredDate, submittedDate, status) VALUES
+    (1, 7, 14, '0400 000 001', 'Research for a thesis chapter on seasonal land management', NULL, '2026-03-20 17:10:00', 'Rejected'),
+    (2, 9, 15, NULL, 'Research on traditional seasonal plant use', NULL, '2026-10-28 18:45:00', 'Submitted'),
+    (3, 9, 16, '0400 000 003', 'Compare the audio with a published article', NULL, '2026-03-25 08:30:00', 'Rejected'),
+    (4, 7, 17, '0400 000 001','Research on oral storytelling for a thesis chapter', '2027-01-20', '2026-11-12 20:15:00', 'Submitted'),
+    (5, 8, 18, NULL, 'Research on traditional fishing seasons', NULL, '2026-11-01 09:05:00', 'Submitted'),
+    (6, 8, 19, NULL, 'Teaching resource about seasonal plant use', NULL, '2026-04-08 10:00:00', 'Approved');
