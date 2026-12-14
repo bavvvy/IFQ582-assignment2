@@ -153,8 +153,11 @@
         </div>
 
     {% elif latest_request.status == 'Rejected' %}
-        <div class="alert alert-secondary">
-            <strong>Rejected</strong>
+        <div class="alert alert-secondary alert-rejected">
+            <strong>
+                <i class="bi bi-info-circle me-1"></i>
+                Access not granted
+            </strong>
             <p class="mb-0">
                 Following review, access to this item has not been granted.
                 Please contact the library if you require further guidance.

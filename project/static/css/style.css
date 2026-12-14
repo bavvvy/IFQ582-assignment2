@@ -31,6 +31,9 @@ html {
 
 .navbar {
     background-color: #2E241D;
+    --bs-navbar-color: #faedd5;
+    --bs-navbar-hover-color: #ffffff;
+    --bs-navbar-active-color: #ffffff;
 }
 
 footer {
@@ -199,4 +202,13 @@ div.scrollmenu a {
 
 .collection-highlight-thumbnail {
     width: 120px;
+}
+
+/* Access request rejection notification */
+.alert-rejected {
+    border-left: 5px solid #8a5a38;
+}
+
+.alert-rejected strong {
+    color: #795033;
 }
