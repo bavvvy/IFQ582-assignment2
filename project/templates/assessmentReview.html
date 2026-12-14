@@ -200,10 +200,23 @@
             </div>
 
             <div class="mb-3">
-                {{ decision_form.conditions.label(class="form-label") }}
+                {% if access_request %}
+                    {{ decision_form.conditions.label(class="form-label") }}
+                {% else %}
+                    <label for="{{ decision_form.conditions.id }}" class="form-label">
+                        Access conditions (required when making Public)
+                    </label>
+                {% endif %}
+
                 {{ decision_form.conditions(class="form-control") }}
+
                 {% if not access_request %}
-                    <div class="form-text">Left blank: Approved keeps the current conditions; Rejected uses "Not for public display".</div>
+                    <div class="form-text">
+                        Enter appropriate conditions when making the item Public.
+                        If none apply, enter "No additional access conditions".
+                        When making the item Restricted, leaving this blank defaults to
+                        "Not for public display".
+                    </div>
                 {% endif %}
                 {% for error in decision_form.conditions.errors %}
                     <div class="text-danger">{{ error }}</div>
