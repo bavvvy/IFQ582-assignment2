@@ -707,6 +707,10 @@ def decide(item_id):
     if not form.validate_on_submit():
         return render_review(item_id, form, 400)
 
+    if form.decision.data == 'Approved' and not (form.conditions.data or '').strip():
+        form.conditions.errors.append('Enter access conditions, or "No additional access conditions" if none apply.')
+        return render_review(item_id, form, 400)
+
     try:
         record_decision(item_id, assessment['assessmentId'], session['userId'],
                         form.decision.data, form.rationale.data, form.conditions.data, form.valid_until.data)

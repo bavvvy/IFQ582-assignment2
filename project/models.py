@@ -603,8 +603,12 @@ def record_decision(item_id, assessment_id, decided_by, decision_type, rationale
         raise ValueError('Unknown decision type: ' + str(decision_type))
     access_level, request_status = DECISION_OUTCOMES[decision_type]
     final_conditions = (conditions or '').strip() or None
+
     if request_id is None:
-        final_conditions = final_conditions or DEFAULT_CONDITIONS[decision_type]
+        if decision_type == 'Approved' and final_conditions is None:
+            raise ValueError('Access conditions are required when making an item Public.')
+
+    final_conditions = final_conditions or DEFAULT_CONDITIONS[decision_type]
 
     cursor = database.connection.cursor()
     try:

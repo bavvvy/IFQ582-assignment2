@@ -62,33 +62,30 @@ def create_app():
     # Handle requests for pages or resources that do not exist
     @app.errorhandler(404)
     def not_found(e):
-        return render_template(
-            "error.html",
-            heading="Page not found",
-            message="Sorry, but we cannot find the page you are looking for."
-        ), 404
+        return render_template("error.html", heading="Page not found",
+                               message="Sorry, but we cannot find the page you are looking for."), 404
 
     # Handle requests for pages or resources the user is not permitted to access
     @app.errorhandler(403)
     def forbidden(e):
-        return render_template(
-            "error.html",
-            heading="Access denied",
-            message="Sorry, you do not have permission to access this page or resource."
-        ), 403
+        return render_template("error.html", heading="Access denied",
+                               message="Sorry, you do not have permission to access this page or resource."), 403
 
     # Handle internal server errors
     @app.errorhandler(500)
     def internal_error(e):
-        return render_template(
-            "error.html",
-            heading="Internal server error",
-            message="Sorry, but the server encountered an error. Please try again in a few minutes."
-        ), 500
+        return render_template("error.html", heading="Internal server error",
+                               message="Sorry, but the server encountered an error. Please try again in a few minutes."), 500
 
     # Make the logout form available to the shared navigation template
     @app.context_processor
     def inject_logout_form():
         return dict(logout_form=LogoutForm())
+
+    # Handle invalid requests or form submissions
+    @app.errorhandler(400)
+    def bad_request(e):
+        return render_template("error.html", heading="Invalid request",
+            message="The request could not be processed. Please return to the application and try again."), 400
 
     return app
