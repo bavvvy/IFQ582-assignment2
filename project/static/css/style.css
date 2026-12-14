@@ -49,6 +49,22 @@ footer {
    Typography
    --------------------------------------------------------------------- */
 
+@font-face {
+    font-family: 'Aboreto';
+    src: url('../fonts/Aboreto-Regular.ttf') format('truetype');
+    font-style: normal;
+    font-weight: 400;
+    font-display: block;
+}
+
+@font-face {
+    font-family: 'Inter';
+    src: url('../fonts/Inter-Variable.ttf') format('truetype');
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: block;
+}
+
 .font-aboreto {
     font-family: 'Aboreto', sans-serif;
 }

@@ -1,12 +1,26 @@
-{# Purpose: Shared error page for 403, 404 and 500 error.
-    Displays the relevant heading and message provided by the error handler. #}
+{# Purpose: Shared error interface for 403, 404 and 500 errors.
+   Displays the relevant heading and message provided by the error handler. #}
 
 {% extends 'base.html' %}
-
 {% block title %}{{ heading }} | Indigenous Collections Portal{% endblock %}
 
 {% block content %}
-    <h1>{{ heading }}</h1>
-    <p>{{ message }}</p>
-    <a href="{{ url_for('main.home')}}" class="btn btn-outline-dark">Back to Home</a>
+
+{# Page heading #}
+<div class="full-bleed page-banner">
+    <div class="container py-2">
+        <h1>{{ heading }}</h1>
+    </div>
+</div>
+
+{# Error message and navigation #}
+<div class="py-4">
+    <div class="alert alert-warning">
+        {{ message }}
+    </div>
+
+    <a href="{{ url_for('main.home') }}"
+        class="btn btn-personalized">Back to Home</a>
+</div>
+
 {% endblock %}
