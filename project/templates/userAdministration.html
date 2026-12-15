@@ -1,5 +1,5 @@
 {# Purpose: User administration interface.
-   Allows administrators to view users and manage their roles. #}
+   Allows administrators to manage user roles and account statuses. #}
 
 {% extends "base.html" %}
 {% block title %}User Administration | Indigenous Collections Portal{% endblock %}
@@ -7,7 +7,7 @@
 {% block page_heading %}User Administration{% endblock %}
 
 {% block page_subheading %}
-    <p class="mb-0">View registered users and manage their assigned roles.</p>
+    <p class="mb-0">View registered users, manage their assigned roles and control account access.</p>
 {% endblock %}
 
 {% block content %}
@@ -24,24 +24,29 @@
                 <th class="text-nowrap">User ID</th>
                 <th>Full Name</th>
                 <th>Email</th>
-                <th>Role</th>
                 <th>Community</th>
-                <th>Action</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Account Action</th>
             </tr>
         </thead>
 
         <tbody>
             {% for user in users %}
                 {% set form = forms[user.userId] %}
+                {% set status_form = status_forms[user.userId] %}
+
                 <tr>
                     <td>{{ user.userId }}</td>
                     <td>{{ user.fullName }}</td>
-                    <td>{{ user.email }}</td>
-                    <td>{{ user.role }}</td>
+                    <td class="text-break">{{ user.email }}</td>
                     <td>{{ user.community or '-' }}</td>
+
+                    {# Role management form #}
                     <td>
                         <form method="POST"
                             action="{{ url_for('main.role', user_id=user.userId) }}">
+
                             {{ form.hidden_tag() }}
 
                             <label for="role-{{ user.userId }}" class="form-label">
@@ -55,6 +60,45 @@
 
                             {{ form.submit(class="btn btn-personalized w-100") }}
                         </form>
+                    </td>
+
+                    {# Display current account status #}
+                    <td>
+                        {% if user.isActive %}
+                            <span class="status-positive">Active</span>
+                        {% else %}
+                            <span class="status-negative">Inactive</span>
+                        {% endif %}
+                    </td>
+
+                    {# Account status management form #}
+                    <td>
+                        {% if user.userId == session.get('userId') %}
+                            <span class="text-muted">Current account</span>
+                        {% else %}
+                            <form method="POST"
+                                action="{{ url_for('main.user_status', user_id=user.userId) }}">
+
+                                {{ status_form.hidden_tag() }}
+
+                                <input type="hidden" name="is_active"
+                                    value="{{ '0' if user.isActive else '1' }}">
+
+                                {% if user.isActive %}
+                                    <button type="submit"
+                                            class="btn btn-outline-danger w-100"
+                                            onclick="return confirm('Deactivate this account? The user will no longer be able to access the portal.');">
+                                        Deactivate
+                                    </button>
+                                {% else %}
+                                    <button type="submit"
+                                            class="btn btn-outline-success w-100"
+                                            onclick="return confirm('Reactivate this account and restore access?');">
+                                        Reactivate
+                                    </button>
+                                {% endif %}
+                            </form>
+                        {% endif %}
                     </td>
                 </tr>
             {% endfor %}

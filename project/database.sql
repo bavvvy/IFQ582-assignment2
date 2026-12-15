@@ -30,7 +30,10 @@ CREATE TABLE AppUser (
     passwordHash VARCHAR(255) NOT NULL,
     role VARCHAR(30) NOT NULL DEFAULT 'Public User',
     community VARCHAR(100),
-    CHECK (role IN ('Admin', 'Community Reviewer', 'Library Staff', 'Public User'))
+    isActive BOOLEAN NOT NULL DEFAULT TRUE,
+    sessionVersion INT UNSIGNED NOT NULL DEFAULT 0,
+    CHECK (role IN ('Admin', 'Community Reviewer', 'Library Staff', 'Public User')),
+    CHECK (isActive IN (0, 1))
 ) ENGINE=InnoDB;
 
 -- Stores collection items, descriptive and cultural metadata,

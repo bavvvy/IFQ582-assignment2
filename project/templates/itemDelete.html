@@ -34,11 +34,11 @@
     You are about to delete <strong>{{ item.title }}</strong>
     ({{ item.itemType }},
     {% if item.accessLevel == 'Public' %}
-        <span class="fw-semibold text-success-emphasis">Public</span>
+        <span class="status-positive">Public</span>
     {% elif item.accessLevel == 'Restricted' %}
-        <span class="fw-semibold">Restricted</span>
+        <span class="status-neutral">Restricted</span>
     {% elif item.accessLevel == 'Under Review' %}
-        <span class="fw-semibold text-warning-emphasis">Under Review</span>
+        <span class="status-pending">Under Review</span>
     {% endif %}).
 </div>
 

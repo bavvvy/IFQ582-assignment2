@@ -31,8 +31,8 @@ def get_user_by_email(email):
 # Retrieve the user's current account details without returning their password hash
 def get_user_by_id(user_id):
     cursor = database.connection.cursor()
-    cursor.execute(""" SELECT userId, fullName, email, role, community
-    FROM AppUser WHERE userId = %s """, (user_id,))
+    cursor.execute(""" SELECT userId, fullName, email, role, community, isActive, sessionVersion
+        FROM AppUser WHERE userId = %s """, (user_id,))
     user = cursor.fetchone()
     cursor.close()
     return user
@@ -51,13 +51,13 @@ def create_user(full_name, email, password_hash):
 # Retrieve all user accounts for the administration page
 def get_users():
     cursor = database.connection.cursor()
-    cursor.execute(""" SELECT userId, fullName, email, role, community FROM AppUser
-    ORDER BY fullName """)
+    cursor.execute(""" SELECT userId, fullName, email, role, community, isActive FROM AppUser
+        ORDER BY fullName """)
     users = cursor.fetchall()
     cursor.close()
     return users
 
-# Update a user's role while ensuring at least one Admin remains
+# Update a user's role while ensuring at least one active Admin remains
 def update_user_role(user_id, role, requesting_user_id):
     if role not in ROLES:
         raise ValueError('Unknown role: ' + str(role))
@@ -68,34 +68,33 @@ def update_user_role(user_id, role, requesting_user_id):
     try:
         cursor.execute("START TRANSACTION")
 
-        # Lock user records to prevent simultaneous role changes from accidentally removing the last Admin
-        cursor.execute(""" SELECT userId, role FROM AppUser
-            ORDER BY userId FOR UPDATE """)
+        # Lock user records to prevent conflicting account and role changes
+        cursor.execute(""" SELECT userId, role, isActive FROM AppUser ORDER BY userId FOR UPDATE """)
 
         users = cursor.fetchall()
+        user_records = {user['userId']: user for user in users}
 
-        user_roles = {user['userId']: user['role'] for user in users}
+        requesting_user = user_records.get(requesting_user_id)
 
-        # Confirm the requesting user still has Admin permissions
-        if user_roles.get(requesting_user_id) != 'Admin':
+        # Confirm the requesting user is still an active Admin
+        if (not requesting_user or requesting_user['role'] != 'Admin' or not requesting_user['isActive']):
             connection.rollback()
             return 'forbidden'
 
-        if user_id not in user_roles:
+        target_user = user_records.get(user_id)
+
+        if target_user is None:
             connection.rollback()
             return 'not_found'
 
-        admin_count = sum(1 for user in users if user['role'] == 'Admin')
+        admin_count = sum(1 for user in users if user['role'] == 'Admin' and user['isActive'])
 
-        # Prevent removal of the last Admin
-        if user_roles[user_id] == 'Admin' and role != 'Admin' and admin_count == 1:
+        # Prevent removal of the last active Admin
+        if (target_user['role'] == 'Admin' and target_user['isActive'] and role != 'Admin' and admin_count == 1):
             connection.rollback()
             return 'last_admin'
 
-        cursor.execute(
-            "UPDATE AppUser SET role = %s WHERE userId = %s",
-            (role, user_id)
-        )
+        cursor.execute("UPDATE AppUser SET role = %s WHERE userId = %s", (role, user_id))
 
         connection.commit()
         return 'success'
@@ -107,6 +106,66 @@ def update_user_role(user_id, role, requesting_user_id):
     finally:
         cursor.close()
 
+# Deactivate or reactivate an account while preserving its historical records
+def update_user_status(user_id, is_active, requesting_user_id):
+    if not isinstance(is_active, bool):
+        raise ValueError('Invalid account status')
+
+    connection = database.connection
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute("START TRANSACTION")
+
+        # Use the same locking strategy as role management
+        cursor.execute(""" SELECT userId, role, isActive FROM AppUser ORDER BY userId FOR UPDATE """)
+
+        users = cursor.fetchall()
+        user_records = {user['userId']: user for user in users}
+
+        requesting_user = user_records.get(requesting_user_id)
+
+        # Confirm the requesting user is still an active Admin
+        if (not requesting_user or requesting_user['role'] != 'Admin' or not requesting_user['isActive']):
+            connection.rollback()
+            return 'forbidden'
+
+        target_user = user_records.get(user_id)
+
+        if target_user is None:
+            connection.rollback()
+            return 'not_found'
+
+        # Prevent administrators from deactivating their own accounts
+        if user_id == requesting_user_id and not is_active:
+            connection.rollback()
+            return 'self_deactivation'
+
+        admin_count = sum(1 for user in users if user['role'] == 'Admin' and user['isActive'])
+
+        # Protect the last active Admin
+        if (target_user['role'] == 'Admin' and target_user['isActive'] and not is_active and admin_count == 1):
+            connection.rollback()
+            return 'last_admin'
+
+        # Avoid unnecessary changes when the account already has this status
+        if bool(target_user['isActive']) == is_active:
+            connection.rollback()
+            return 'unchanged'
+
+        # Change account status and invalidate previously issued sessions
+        cursor.execute(""" UPDATE AppUser SET isActive = %s, sessionVersion = sessionVersion + 1
+            WHERE userId = %s """, (is_active, user_id))
+
+        connection.commit()
+        return 'success'
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        cursor.close()
 
 # ---------------------------------------------------------------------
 # Collection items and cultural labels

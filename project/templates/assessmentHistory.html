@@ -46,7 +46,7 @@
 
     <dt class="col-sm-4">Assessment status</dt>
     <dd class="col-sm-8">
-        <span class="fw-semibold">Completed</span>
+        <span class="status-neutral">Completed</span>
     </dd>
 </dl>
 
@@ -88,9 +88,9 @@
     <dt class="col-sm-4">Outcome</dt>
     <dd class="col-sm-8">
         {% if assessment.decisionType == 'Approved' %}
-            <span class="fw-semibold text-success-emphasis">Approved</span>
+            <span class="status-positive">Approved</span>
         {% elif assessment.decisionType == 'Rejected' %}
-            <span class="fw-semibold text-danger-emphasis">Rejected</span>
+            <span class="status-negative">Rejected</span>
         {% endif %}
     </dd>
 

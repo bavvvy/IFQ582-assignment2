@@ -43,13 +43,17 @@ class RegisterForm(FlaskForm):
 
 # Allow administrators to update a user's role and community
 class UserAdministrationForm(FlaskForm):
-    role = SelectField("User Role", choices=[('Admin', 'Admin'),
-                                             ('Community Reviewer', 'Community Reviewer'),
-                                             ('Library Staff', 'Library Staff'),
-                                             ('Public User', 'Public User')],
+    role = SelectField("User Role", choices=[('Admin', 'Admin'), ('Community Reviewer', 'Community Reviewer'),
+                                             ('Library Staff', 'Library Staff'), ('Public User', 'Public User')],
                                              validators=[DataRequired()])
     community = StringField("Community", validators=[Optional(), Length(max=100)])
     submit = SubmitField("Save Changes")
+
+# Allow administrators to deactivate or reactivate user accounts
+class UserStatusForm(FlaskForm):
+    is_active = SelectField('Account status', choices=[('1', 'Active'), ('0', 'Inactive')],
+        validators=[DataRequired()])
+    submit = SubmitField('Update status')
 
 
 # ---------------------------------------------------------------------

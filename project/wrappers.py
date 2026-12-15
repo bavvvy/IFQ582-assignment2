@@ -8,21 +8,26 @@ from flask import session, redirect, url_for, abort
 from .models import get_user_by_id
 
 
-#Check that the user is logged in before allowing access to the route
+# Check that the user is logged in and their account and session remain valid
 def login_required(func):
     @wraps(func)
     def wrapper(*args, **kwargs):
         if 'userId' not in session:
             return redirect(url_for('main.login'))
 
-        # Check that the user still exists in the database and refresh their role
+        # Retrieve the current account details
         user = get_user_by_id(session.get('userId'))
-        if user is None:
+
+        # Reject missing or inactive accounts and invalidated sessions
+        if (user is None or not user['isActive'] or session.get('sessionVersion') != user['sessionVersion']):
             session.clear()
             return redirect(url_for('main.login'))
+
+        # Refresh the user's role to enforce current permissions
         session['role'] = user['role']
 
         return func(*args, **kwargs)
+
     return wrapper
 
 

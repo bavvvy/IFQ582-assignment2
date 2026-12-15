@@ -55,11 +55,11 @@
     <div class="alert alert-info">
         Access level:
         {% if item.accessLevel == 'Public' %}
-            <span class="fw-semibold text-success-emphasis">Public</span>
+            <span class="status-positive">Public</span>
         {% elif item.accessLevel == 'Restricted' %}
-            <span class="fw-semibold">Restricted</span>
+            <span class="status-neutral">Restricted</span>
         {% elif item.accessLevel == 'Under Review' %}
-            <span class="fw-semibold text-warning-emphasis">Under Review</span>
+            <span class="status-pending">Under Review</span>
         {% endif %}
         <p class="mb-0 mt-2">
             Any changes to this item will require reassessment. The item will remain
@@ -69,7 +69,7 @@
     </div>
 {% else %}
     <div class="alert alert-info">
-        A new item starts <span class="fw-semibold text-warning-emphasis">Under Review</span>.
+        A new item starts <span class="status-pending">Under Review</span>.
         Public Users see only its title, description and status until a Community
         Reviewer or Admin records a decision on the Item Assessment page.
     </div>

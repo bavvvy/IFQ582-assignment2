@@ -98,11 +98,11 @@
                 <td>{{ item.itemType }}</td>
                 <td>
                     {% if item.accessLevel == 'Public' %}
-                        <span class="fw-semibold text-success-emphasis">Public</span>
+                        <span class="status-positive">Public</span>
                     {% elif item.accessLevel == 'Restricted' %}
-                        <span class="fw-semibold">Restricted</span>
+                        <span class="status-neutral">Restricted</span>
                     {% elif item.accessLevel == 'Under Review' %}
-                        <span class="fw-semibold text-warning-emphasis">Under Review</span>
+                        <span class="status-pending">Under Review</span>
                     {% endif %}
                 </td>
                 <td>
@@ -149,18 +149,18 @@
                 <td>{{ a.decidedByName }}</td>
                 <td>
                     {% if a.decisionType == 'Approved' %}
-                        <span class="fw-semibold text-success-emphasis">Approved</span>
+                        <span class="status-positive">Approved</span>
                     {% elif a.decisionType == 'Rejected' %}
-                        <span class="fw-semibold text-danger-emphasis">Rejected</span>
+                        <span class="status-negative">Rejected</span>
                     {% endif %}
                 </td>
                 <td>
                     {% if a.accessLevel == 'Public' %}
-                        <span class="fw-semibold text-success-emphasis">Public</span>
+                        <span class="status-positive">Public</span>
                     {% elif a.accessLevel == 'Restricted' %}
-                        <span class="fw-semibold">Restricted</span>
+                        <span class="status-neutral">Restricted</span>
                     {% elif a.accessLevel == 'Under Review' %}
-                        <span class="fw-semibold text-warning-emphasis">Under Review</span>
+                        <span class="status-pending">Under Review</span>
                     {% endif %}
                 </td>
                 <td>
