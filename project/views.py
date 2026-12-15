@@ -734,16 +734,16 @@ def start_review(item_id):
     return redirect(url_for('main.assessment_review', item_id=item_id))
 
 # Allow Admin and Community Reviewers to record an assessment decision
-@bp.route('/item-assessment/<int:item_id>/decide/', methods=['POST'])
+@bp.route('/item-assessment/<int:item_id>/<int:assessment_id>/decide/', methods=['POST'])
 @login_required
 @role_required(*DECISION_ROLES)
-def decide(item_id):
+def decide(item_id, assessment_id):
     if get_item(item_id) is None:
         abort(404)
-    # Retrieve the assessment directly from the database rather than trusting submitted data
+    # Confirm that the submitted assessment is still the current open review
     assessment = get_open_assessment(item_id)
-    if assessment is None:
-        flash('This item has no open review, so no decision can be recorded.', 'warning')
+    if assessment is None or assessment['assessmentId'] != assessment_id:
+        flash('This assessment is no longer current. Please review the latest assessment before submitting a decision.', 'warning')
         return redirect(url_for('main.assessment_review', item_id=item_id))
 
     form = DecisionForm()
@@ -755,7 +755,7 @@ def decide(item_id):
         return render_review(item_id, form, 400)
 
     try:
-        record_decision(item_id, assessment['assessmentId'], session['userId'],
+        record_decision(item_id, assessment_id, session['userId'],
                         form.decision.data, form.rationale.data, form.conditions.data, form.valid_until.data)
     except ValueError as error:
         flash(str(error), 'danger')
