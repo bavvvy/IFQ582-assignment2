@@ -216,9 +216,7 @@ INSERT INTO Assessment (assessmentId, itemId, reviewerId, openedDate, status) VA
     (16, 3, 4, '2026-03-25 08:30:00', 'Decided'),
     (17, 3, NULL, '2026-11-12 20:15:00', 'In review'),
     (18, 16, NULL, '2026-11-01 09:05:00', 'In review'),
-    (19, 2, 5, '2026-04-08 10:00:00', 'Decided'),
-    (20, 4, NULL, '2026-12-01 10:00:00', 'In review'),
-    (21, 4, NULL, '2026-12-05 14:30:00', 'In review');
+    (19, 2, 5, '2026-04-08 10:00:00', 'Decided');
 
 -- Sample assessment discussions, proposed changes and recommendations
 INSERT INTO AssessmentComment (commentId, assessmentId, authorId, commentText, proposedChange, changeStatus, recommendation, createdDate) VALUES
@@ -254,6 +252,4 @@ INSERT INTO AccessRequest (requestId, userId, assessmentId, contactPhone, purpos
     (3, 9, 16, '0400 000 003', 'Compare the audio with a published article', NULL, '2026-03-25 08:30:00', 'Rejected'),
     (4, 7, 17, '0400 000 001','Research on oral storytelling for a thesis chapter', '2027-01-20', '2026-11-12 20:15:00', 'Submitted'),
     (5, 8, 18, NULL, 'Research on traditional fishing seasons', NULL, '2026-11-01 09:05:00', 'Submitted'),
-    (6, 8, 19, NULL, 'Teaching resource about seasonal plant use', NULL, '2026-04-08 10:00:00', 'Approved'),
-    (7, 7, 20, '0400 000 001', 'Research on mission station correspondence', NULL, '2026-12-01 10:00:00', 'Submitted'),
-    (8, 9, 21, NULL, 'Family history research using the ledger', NULL, '2026-12-05 14:30:00', 'Submitted');
+    (6, 8, 19, NULL, 'Teaching resource about seasonal plant use', NULL, '2026-04-08 10:00:00', 'Approved');
