@@ -3,9 +3,7 @@ IFQ582 – Assignment 2
 
 1. DEVELOPMENT ENVIRONMENT
 
-The application was developed using Python, Flask, MySQL, HTML, CSS and Bootstrap.
-
-Python 3.12.10 has been used for local development.
+The application was developed using Python, Flask, MySQL, HTML, CSS and Bootstrap. Python 3.12.10 has been used for local development.
 
 Create and activate a local Python virtual environment and install the required dependencies:
 
@@ -40,9 +38,7 @@ Run the following command in the terminal to generate a secure Flask secret key:
 
 Copy the generated value into SECRET_KEY in the .env file.
 
-The application reads this configuration using Python's standard library. No additional packages are required.
-
-Please note that the .env file is excluded from Git version control to protect local credentials.
+The application reads this configuration using Python's standard library. No additional packages are required. Please note that the .env file is excluded from Git version control to protect local credentials.
 
 4. RUNNING THE APPLICATION
 
