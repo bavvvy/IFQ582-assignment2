@@ -3,7 +3,7 @@ IFQ582 – Assignment 2
 
 1. DEVELOPMENT ENVIRONMENT
 
-The application is developed using Python, Flask, MySQL, HTML, CSS and Bootstrap.
+The application was developed using Python, Flask, MySQL, HTML, CSS and Bootstrap.
 
 Python 3.12.10 has been used for local development.
 
@@ -15,7 +15,7 @@ Create and activate a local Python virtual environment and install the required 
 
 2. DATABASE SETUP
 
-Open MySQL Workbench and execute the following SQL file:
+Open MySQL Workbench, connect to your local MySQL server using the root account and execute the following SQL file:
 
     project/database.sql
 
@@ -23,30 +23,30 @@ This creates and populates the database:
 
     ifq582_assignment2
 
-Note: Running this script again drops and recreates the database, including any changes made to existing records.
+Please note that running this script again drops and recreates the database, including any changes made to existing records.
 
 3. LOCAL CONFIGURATION
 
-Copy the supplied .env.txt file to a new file named .env in the repository root, alongside run.py.
+Copy the supplied .env.txt file to a new file named .env in the repository root alongside run.py.
 
 Replace both placeholder values with your local configuration:
 
     DB_PASSWORD=your_mysql_password
     SECRET_KEY=your_flask_secret_key
 
-To generate a secure Flask secret key, run the following command in the terminal:
+Run the following command in the terminal to generate a secure Flask secret key:
 
-python -c "import secrets; print(secrets.token_hex(32))"
+    python -c "import secrets; print(secrets.token_hex(32))"
 
 Copy the generated value into SECRET_KEY in the .env file.
 
 The application reads this configuration using Python's standard library. No additional packages are required.
 
-The .env file is excluded from Git version control to prevent database passwords and secret keys from being shared.
+Please note that the .env file is excluded from Git version control to protect local credentials.
 
 4. RUNNING THE APPLICATION
 
-From the repository root, with the virtual environment activated, run:
+From the repository root and with the virtual environment activated run:
 
     python run.py
 
@@ -58,13 +58,9 @@ Open the following address in your browser:
 
 The database is pre-populated with example users representing each of the four roles.
 
-| Role | Email |
-|---|---|
-| Admin | g.holloway@meridian.example.edu.au |
-| Library Staff | m.ellis@meridian.example.edu.au |
-| Community Reviewer | rose.marlow@example.org |
-| Public User | priya.nair@example.com |
+    Admin:              g.holloway@meridian.example.edu.au
+    Library Staff:      m.ellis@meridian.example.edu.au
+    Community Reviewer: rose.marlow@example.org
+    Public User:        priya.nair@example.com
 
-All sample accounts currently use the following demonstration password:
-
-    Portal2026!
+Password for all test accounts: Portal2026!
