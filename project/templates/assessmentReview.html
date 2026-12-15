@@ -168,7 +168,7 @@
             <form method="POST" action="{{ url_for('main.decide_request', request_id=access_request.requestId) }}" novalidate>
         {% else %}
             <p>Approved makes the item Public. Rejected makes the item Restricted.</p>
-            <form method="POST" action="{{ url_for('main.decide', item_id=item.itemId) }}" novalidate>
+            <form method="POST" action="{{ url_for('main.decide', item_id=item.itemId, assessment_id=assessment.assessmentId) }}" novalidate>
         {% endif %}
             {{ decision_form.hidden_tag() }}
 

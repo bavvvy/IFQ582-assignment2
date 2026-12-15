@@ -511,9 +511,15 @@ def get_access_request(request_id):
 # Retrieve an existing assessment or open a new one if required
 # Use the caller's cursor so this can form part of a larger transaction
 def open_assessment_with_cursor(cursor, item_id, reviewer_id=None):
+    # Lock the item to prevent simultaneous general assessment creation
+    cursor.execute("SELECT itemId FROM Item WHERE itemId = %s FOR UPDATE", (item_id,))
+
+    if cursor.fetchone() is None:
+        raise ValueError('Item not found.')
+
     cursor.execute(""" SELECT assessmentId FROM Assessment WHERE itemId = %s AND status = 'In review'
     AND NOT EXISTS (SELECT 1 FROM AccessRequest WHERE AccessRequest.assessmentId = Assessment.assessmentId)
-    ORDER BY assessmentId DESC LIMIT 1 """, (item_id,))
+    ORDER BY assessmentId DESC LIMIT 1 FOR UPDATE """, (item_id,))
     row = cursor.fetchone()
     if row is not None:
         return row['assessmentId']
