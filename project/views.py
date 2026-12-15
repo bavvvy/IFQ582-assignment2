@@ -11,13 +11,13 @@ from .models import (get_items, get_item, get_item_labels, get_user_by_email, cr
                      get_all_requests, get_assessment_comments, add_assessment_comment,
                      get_decision_history, get_labels, update_cultural_metadata, update_user_role,
                      create_access_request, has_open_request, has_approved_request,
-                     get_requests_by_user, get_access_request,
+                     get_requests_by_user, get_access_request, update_user_status,
                      search_items, get_item_types, get_cultural_groups,
                      create_item, update_item, delete_item, get_item_delete_summary,
-                     get_completed_assessments, get_completed_assessment, get_assessment_requests)
+                     get_completed_assessments, get_completed_assessment)
 from .forms import (LoginForm, LogoutForm, RegisterForm, UserAdministrationForm, DecisionForm,
                     StartReviewForm, CommentForm, MetadataForm, AccessRequestForm, SearchForm,
-                    ItemForm, DeleteItemForm)
+                    ItemForm, DeleteItemForm, UserStatusForm)
 from .wrappers import login_required, role_required
 
 # Register application routes through the main Blueprint
@@ -75,12 +75,14 @@ def login():
         password = form.password.data
         user = get_user_by_email(email)
 
-        if user is not None and check_password_hash(user['passwordHash'], password):
+        if (user is not None and user['isActive'] and check_password_hash(user['passwordHash'], password)):
+
             # Clear any existing session before storing the authenticated user's details
             session.clear()
             session['userId'] = user['userId']
             session['fullName'] = user['fullName']
             session['role'] = user['role']
+            session['sessionVersion'] = user['sessionVersion']
 
             return redirect(url_for('main.home'))
 
@@ -126,7 +128,7 @@ def register():
 
     return render_template('register.html', form=form, error=error)
 
-# Display registered users and their current roles for administrators
+# Display registered users, their roles and account statuses
 @bp.route('/admin/users/')
 @login_required
 @role_required('Admin')
@@ -134,13 +136,15 @@ def user_administration():
     users = get_users()
 
     forms = {}
+    status_forms = {}
 
-    # Create a separate role management form for each user
+    # Create separate role and account status forms for each user
     for user in users:
-        forms[user['userId']] = UserAdministrationForm(
-            data={'role': user['role']}
-        )
-    return render_template('userAdministration.html', forms=forms, users=users)
+        forms[user['userId']] = UserAdministrationForm(data={'role': user['role']})
+
+        status_forms[user['userId']] = UserStatusForm(data={'is_active': '0' if user['isActive'] else '1'})
+
+    return render_template('userAdministration.html', forms=forms, status_forms=status_forms, users=users)
 
 # Process changes to user roles submitted by an administrator
 @bp.route('/role/<int:user_id>/', methods=['POST'])
@@ -160,13 +164,50 @@ def role(user_id):
             abort(404)
 
         if result == 'last_admin':
-            flash('Cannot remove the last administrator.', 'warning')
+            flash('Cannot remove the last active administrator.', 'warning')
             return redirect(url_for('main.user_administration'))
 
         flash('Role updated successfully.', 'success')
         return redirect(url_for('main.user_administration'))
 
     abort(400)
+
+# Allow administrators to deactivate or reactivate user accounts
+@bp.route('/admin/users/<int:user_id>/status/', methods=['POST'])
+@login_required
+@role_required('Admin')
+def user_status(user_id):
+    form = UserStatusForm()
+
+    if not form.validate_on_submit():
+        abort(400)
+
+    is_active = form.is_active.data == '1'
+
+    result = update_user_status(user_id, is_active, session['userId'])
+
+    if result == 'forbidden':
+        abort(403)
+
+    if result == 'not_found':
+        abort(404)
+
+    if result == 'self_deactivation':
+        flash('You cannot deactivate your own account.', 'warning')
+
+    elif result == 'last_admin':
+        flash('Cannot deactivate the last active administrator.', 'warning')
+
+    elif result == 'unchanged':
+        flash('The account already has this status.', 'info')
+
+    elif result == 'success':
+        if is_active:
+            flash('Account reactivated successfully.', 'success')
+        else:
+            flash('Account deactivated successfully.', 'success')
+
+    return redirect(url_for('main.user_administration'))
 
 
 # ---------------------------------------------------------------------

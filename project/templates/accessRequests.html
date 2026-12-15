@@ -77,11 +77,11 @@
 
                 <td>
                     {% if r.status == 'Submitted' %}
-                        <span class="fw-semibold text-warning-emphasis">Submitted</span>
+                        <span class="status-pending">Submitted</span>
                     {% elif r.status == 'Approved' %}
-                        <span class="fw-semibold text-success-emphasis">Approved</span>
+                        <span class="status-positive">Approved</span>
                     {% elif r.status == 'Rejected' %}
-                        <span class="fw-semibold text-danger-emphasis">Rejected</span>
+                        <span class="status-negative">Rejected</span>
                     {% endif %}
                 </td>
 
