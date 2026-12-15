@@ -1,6 +1,12 @@
 INDIGENOUS COLLECTIONS PORTAL
 IFQ582 Assignment 2
 
+The Indigenous Collections Portal supports the preservation, discovery and respectful sharing of Indigenous cultural heritage. 
+Visitors can browse and search a collection of historical photographs, archival documents, oral histories, cultural artefacts and language preservation materials.
+
+While some materials are publicly available, others are subject to cultural access restrictions. 
+Registered users can submit access requests for consideration by authorised community reviewers.
+
 1. DEVELOPMENT ENVIRONMENT
 
 The application was developed using Python, Flask, MySQL, HTML, CSS and Bootstrap. Python 3.12.10 has been used for local development.
